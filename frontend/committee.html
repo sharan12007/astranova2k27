@@ -559,8 +559,6 @@ footer{border-top:3px solid var(--line);padding:70px 0 40px;overflow:hidden;posi
 }
 
 /* ---- organizing committee: hanging lanyard ID cards ---- */
-.crew-hint{font-family:var(--px);font-size:8.5px;letter-spacing:.16em;color:var(--silver3);margin-top:14px}
-.crew-hint b{color:var(--mint);font-weight:400}
 .crew-tree{margin-top:44px;display:flex;flex-direction:column;gap:clamp(40px,6vw,64px)}
 .tier{position:relative}
 .tier-head{display:flex;align-items:center;gap:18px;margin-bottom:8px}
@@ -629,7 +627,6 @@ footer{border-top:3px solid var(--line);padding:70px 0 40px;overflow:hidden;posi
     <div class="kicker">GUILD HALL</div>
     <h1 class="h2">Organizing <em>committee</em></h1>
     <p class="lead">The crew behind Astranova 2K27. Every badge is real: grab one and swing it, or tap it to flip and read the student details on the back.</p>
-    <p class="crew-hint"><b>TAP</b> AN ID TO FLIP IT · <b>DRAG</b> TO SWING IT</p>
     <div class="crew-tree" id="crewGrid"></div>
   </div>
 </section>
@@ -913,6 +910,9 @@ $$('#links a').forEach(a => a.addEventListener('click', () => {
 }));
 Cat.start();
 setTimeout(() => Cat.log('GUILD HALL · MEET THE CREW', {bubble:'MEET THE CREW!'}), 4200);
+// Cosmo explains the ID cards (instead of a hint line on the page)
+setTimeout(() => Cat.say('TAP AN ID TO FLIP IT!', 2600), 6400);
+setTimeout(() => Cat.say('DRAG IT TO SWING IT!', 2600), 9400);
 })();
 </script>
 <script type="module">
