@@ -18,7 +18,6 @@ async function createOrder(req, res, next) {
   const { value, error } = validateCreateOrder(req.body);
   if (error) return next(new HttpError(400, error));
   const { event, reg } = value;
-  if (env.testOnly() && !event.test) return next(new HttpError(403, 'registrations open soon. only the ₹1 test event is live right now'));
   if (!Number.isInteger(event.price) || event.price < 100) return next(new HttpError(400, 'amount: must be at least 100 paise'));
   if (!/^[A-Z]{3}$/.test(CURRENCY)) return next(new HttpError(400, 'currency: invalid ISO 4217 code'));
   try {
