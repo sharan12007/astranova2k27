@@ -1,12 +1,53 @@
-# astranova2k27
+# Astranova 2K27
 
-Website for Astranova 2K27, a national level technical symposium. It is styled like a retro pixel arcade in black, silver and mint green.
+Two separate projects:
 
-- Arcade boot loader: old-TV power-on, boot text, pixel-assembled logo, then a star-shaped zoom reveal
-- 3D hero logo built with Three.js, plus floating voxels and a starfield
-- Events filter, day-by-day schedule, FAQ, and the playable **Astro Dodge** mini-game
-- Responsive layout for phones
+- `frontend/` is the website (static HTML/JS). Deploy it as it is.
+- `backend/` is the payments API (Node + Express + Razorpay). Deploy it separately.
 
-Open `index.html` in a browser. The site is a single file with no build step. Three.js and the Google Fonts load from a CDN.
+## Test the ₹1 payment on your computer
 
-Before launch, replace the placeholder content: the event date (`EVENT_DATE` in the script), prices, contacts and sponsors.
+1. Backend:
+   ```
+   cd backend
+   npm install
+   copy .env.example .env
+   ```
+   Open `backend/.env` and fill in `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET` with your Razorpay **test** keys.
+   It is git-ignored: never commit it. For the live site, set the keys in your host's environment settings instead.
+   ```
+   npm start
+   ```
+   It should say `Astranova payments API on http://localhost:4000/api`.
+   Check it: open http://localhost:4000/api/events in a browser.
+
+2. Frontend, in a second terminal:
+   ```
+   cd frontend
+   npx serve -l 5173 .
+   ```
+   Open http://localhost:5173. On localhost the frontend talks to http://localhost:4000 automatically.
+
+3. Scroll to Events, click **PAY ₹1** on the **TEST EVENT** card, fill in the form, then pay with
+   UPI `success@razorpay` (or a test card from https://razorpay.com/docs/payments/payments/test-card-details/).
+   You should get the pass, and the payment appears in Razorpay Dashboard → Test Mode → Transactions.
+
+## Deploy
+
+- **Backend on Vercel:** import the `backend` folder as its own project. In Settings → Environment Variables add
+  `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` and `ALLOWED_ORIGINS` (your frontend URL, e.g. `https://astranova2k27.vercel.app`).
+  The API is then at `https://<backend-project>.vercel.app/api/...`.
+- **Frontend:** put that backend URL into `frontend/js/config.js` (`apiBase`), then deploy `frontend` as before.
+
+## API
+
+| Route | What it does |
+|---|---|
+| `GET /api/health` | Is the server up |
+| `GET /api/events` | Event menu and prices (paise) |
+| `POST /api/create-order` | `{ event_id, reg:{id,name,email,phone,college} }` → Razorpay order |
+| `POST /api/verify-payment` | `{ razorpay_payment_id, razorpay_order_id, razorpay_signature }` → `{ ok:true }` only if the signature is valid |
+| `GET /api/order-status/:order_id` | Payments recorded for an order |
+
+Prices live in `backend/src/config/catalog.js`. Turn the ₹1 test event off before launch with `TEST_EVENT_ENABLED = false`
+(and remove the TEST EVENT card at the end of the events list in `frontend/index.html`).
