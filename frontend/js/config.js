@@ -7,6 +7,6 @@
 (function () {
   var local = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
   window.ASTRA_CONFIG = {
-    apiBase: local ? 'http://localhost:4000' : 'https://YOUR-BACKEND-URL.vercel.app'
+    apiBase: local ? 'http://localhost:4000' : 'https://lucky-vibrancy-production-d01a0fc2.up.railway.app'
   };
 })();
