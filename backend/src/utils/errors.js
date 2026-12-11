@@ -16,7 +16,10 @@ function fromRazorpay(err, context) {
   const code = err && err.error && err.error.code;
   const description = err && err.error && err.error.description;
   console.error(`[razorpay] ${context} failed`, { status, code, description, message: !status && err ? err.message : undefined });
-  if (status === 401) return new ConfigError();
+  if (status === 401) {
+    console.error(`[razorpay] keys rejected (401). RAZORPAY_KEY_ID is a ${require('../config/env').keyMode()} key: check that RAZORPAY_KEY_SECRET belongs to the same key and mode, and that the account is activated for live payments.`);
+    return new ConfigError();
+  }
   if (status === 400) return new HttpError(400, description || 'bad request');
   if (status && status < 500) return new HttpError(status, description || 'request rejected');
   return new HttpError(503, 'payment provider unavailable, please try again');

@@ -13,9 +13,16 @@ const DEFAULT_ORIGINS = [
   'http://127.0.0.1:5500'
 ];
 
+// Trims spaces and a pair of surrounding quotes, a common paste mistake in host dashboards.
 function read(name) {
-  const v = process.env[name];
-  return v && String(v).trim() ? String(v).trim() : '';
+  const v = String(process.env[name] || '').trim().replace(/^(['"])(.*)\1$/, '$2').trim();
+  return v;
+}
+
+// 'live', 'test' or 'unknown', from the Key ID prefix (the Key ID is public; the secret is never inspected).
+function keyMode() {
+  const id = read('RAZORPAY_KEY_ID');
+  return id.startsWith('rzp_live_') ? 'live' : id.startsWith('rzp_test_') ? 'test' : 'unknown';
 }
 
 function missingVars() {
@@ -27,7 +34,14 @@ function allowedOrigins() {
   return list ? list.split(',').map(s => s.trim().replace(/\/+$/, '')).filter(Boolean) : DEFAULT_ORIGINS;
 }
 
+// TEST_ONLY=true: only the ₹1 test event can be paid for (real events are refused until it is removed or set to false)
+function testOnly() {
+  return /^(1|true|yes|on)$/i.test(String(process.env.TEST_ONLY || '').trim());
+}
+
 module.exports = {
+  testOnly,
+  keyMode,
   port: () => Number(read('PORT')) || 4000,
   keyId: () => read('RAZORPAY_KEY_ID'),
   keySecret: () => read('RAZORPAY_KEY_SECRET'),
