@@ -1625,7 +1625,7 @@ const loadPhoto = url => !url ? Promise.resolve(null) : new Promise(r => { const
   const known = new Set(TREE.flatMap(t => t.groups.map(g => g[1])));
   const extra = [...new Set(COMMITTEE.map(m => m.role).filter(r => !known.has(r)))];      // any new role gets its own group
   if (extra.length) TREE.push({title:'CREW', groups:extra.map(r => [r, r])});
-  const card = i => { const m = COMMITTEE[i]; return `<div class="lan" data-i="${i}" role="img" tabindex="0" aria-label="${m.role} ID card. Name ${m.name}, ${m.dept}, ${m.year}. Press Enter to flip."><span class="lan-tag">${m.role}</span></div>`; };
+  const card = i => { const m = COMMITTEE[i]; return `<div class="lan" data-i="${i}" role="img" tabindex="0" aria-label="${m.role} ID card. Name ${m.name}, ${m.dept}, ${m.year}. Press Enter to flip."></div>`; };
   grid.innerHTML = TREE.map(t => {
     const groups = t.groups.map(([label, role]) => {
       const ids = COMMITTEE.map((m, i) => m.role === role ? i : -1).filter(i => i >= 0);
