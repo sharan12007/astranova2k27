@@ -561,13 +561,25 @@ footer{border-top:3px solid var(--line);padding:70px 0 40px;overflow:hidden;posi
 /* ---- organizing committee: hanging lanyard ID cards ---- */
 .crew-hint{font-family:var(--px);font-size:8.5px;letter-spacing:.16em;color:var(--silver3);margin-top:14px}
 .crew-hint b{color:var(--mint);font-weight:400}
-.crew-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:18px 10px;margin-top:34px}
-.lan{position:relative;height:470px;overflow:hidden}
+.crew-tree{margin-top:44px;display:flex;flex-direction:column;gap:clamp(40px,6vw,64px)}
+.tier{position:relative}
+.tier-head{display:flex;align-items:center;gap:18px;margin-bottom:8px}
+.tier-head::before,.tier-head::after{content:"";flex:1;height:3px;background:linear-gradient(90deg,transparent,var(--mint3) 40%,var(--mint3))}
+.tier-head::after{background:linear-gradient(90deg,var(--mint3),var(--mint3) 60%,transparent)}
+.tier-head h2{font-family:var(--px);font-weight:400;font-size:clamp(11px,1.4vw,14px);letter-spacing:.2em;color:var(--mint);text-shadow:0 0 14px #4ef0b466;white-space:nowrap;display:flex;align-items:center;gap:12px}
+.tier-head h2::before,.tier-head h2::after{content:"";width:8px;height:8px;background:var(--mint);box-shadow:0 0 8px var(--mint)}
+.tier-groups{display:flex;flex-wrap:wrap;justify-content:center;gap:10px clamp(28px,5vw,64px)}
+.crew-group{display:flex;flex-direction:column;align-items:center}
+.group-name{font-family:var(--px);font-size:8.5px;letter-spacing:.16em;color:var(--silver2);border:3px solid var(--line);background:var(--bg);padding:8px 11px 7px;margin:10px 0 2px}
+.group-name small{color:var(--silver3);font-size:inherit;margin-left:8px}
+.group-cards{display:flex;flex-wrap:wrap;justify-content:center;gap:0 10px}
+.lan{position:relative;width:210px;height:470px;overflow:hidden}
 .lan::before{content:"";position:absolute;left:-6px;right:-6px;top:0;height:6px;background:repeating-linear-gradient(90deg,var(--silver3) 0 8px,transparent 8px 12px);opacity:.6}
 .lan canvas{display:block;width:100%;height:100%}
 .lan .lan-fallback{display:block;width:62%;height:auto;margin:60px auto 0;box-shadow:0 0 0 3px var(--mint3)}
 .lan-tag{position:absolute;left:0;right:0;bottom:48px;text-align:center;font-family:var(--px);font-size:7.5px;letter-spacing:.14em;color:var(--silver3);pointer-events:none}
-@media (max-width:560px){.crew-grid{grid-template-columns:repeat(2,1fr)}.lan{height:380px}}
+@media (max-width:820px){.crew-group{width:100%}}
+@media (max-width:560px){.group-cards{width:100%}.lan{width:calc(50% - 5px);height:380px}}
 
 .crew-page{min-height:100vh;padding-top:clamp(120px,14vw,170px)}
 .crew-page .lead{max-width:60ch;color:var(--silver2);margin-top:18px}
@@ -618,7 +630,7 @@ footer{border-top:3px solid var(--line);padding:70px 0 40px;overflow:hidden;posi
     <h1 class="h2">Organizing <em>committee</em></h1>
     <p class="lead">The crew behind Astranova 2K27. Every badge is real: grab one and swing it, or tap it to flip and read the student details on the back.</p>
     <p class="crew-hint"><b>TAP</b> AN ID TO FLIP IT · <b>DRAG</b> TO SWING IT</p>
-    <div class="crew-grid" id="crewGrid"></div>
+    <div class="crew-tree" id="crewGrid"></div>
   </div>
 </section>
 </main>
@@ -1602,10 +1614,28 @@ const loadPhoto = url => !url ? Promise.resolve(null) : new Promise(r => { const
 
 (async function crew(){
   const grid = document.getElementById('crewGrid'); if (!grid) return;
-  grid.innerHTML = COMMITTEE.map((m, i) => `<div class="lan" role="img" tabindex="0" aria-label="${m.role} ID card. Name ${m.name}, ${m.dept}, ${m.year}. Press Enter to flip."><span class="lan-tag">${m.role}</span></div>`).join('');
+  // hierarchy: one tier per level, groups of the same role side by side
+  const TREE = [
+    {title:'PRESIDENT',      groups:[['PRESIDENT', 'PRESIDENT']]},
+    {title:'VICE PRESIDENT', groups:[['VICE PRESIDENT', 'VICE PRESIDENT']]},
+    {title:'LEADS',          groups:[['TECH LEADS', 'TECH LEAD'], ['NON-TECH LEADS', 'NON-TECH LEAD']]},
+    {title:'TEAMS',          groups:[['WEB TEAM', 'WEB TEAM'], ['DESIGN', 'DESIGN']]},
+    {title:'TREASURERS',     groups:[['TREASURERS', 'TREASURER']]}
+  ];
+  const known = new Set(TREE.flatMap(t => t.groups.map(g => g[1])));
+  const extra = [...new Set(COMMITTEE.map(m => m.role).filter(r => !known.has(r)))];      // any new role gets its own group
+  if (extra.length) TREE.push({title:'CREW', groups:extra.map(r => [r, r])});
+  const card = i => { const m = COMMITTEE[i]; return `<div class="lan" data-i="${i}" role="img" tabindex="0" aria-label="${m.role} ID card. Name ${m.name}, ${m.dept}, ${m.year}. Press Enter to flip."><span class="lan-tag">${m.role}</span></div>`; };
+  grid.innerHTML = TREE.map(t => {
+    const groups = t.groups.map(([label, role]) => {
+      const ids = COMMITTEE.map((m, i) => m.role === role ? i : -1).filter(i => i >= 0);
+      return ids.length ? `<div class="crew-group">${t.groups.length > 1 ? `<div class="group-name">${label}</div>` : ''}<div class="group-cards">${ids.map(card).join('')}</div></div>` : '';
+    }).join('');
+    return groups ? `<section class="tier" aria-label="${t.title}"><div class="tier-head"><h2>${t.title}</h2></div><div class="tier-groups">${groups}</div></section>` : '';
+  }).join('');
   await Promise.race([Promise.all([document.fonts.load(PX(40)), document.fonts.load(VT(40))]), new Promise(r => setTimeout(r, 2500))]).catch(() => {});
   const strapImg = strap();
-  const boxes = [...grid.children];
+  const boxes = []; grid.querySelectorAll('.lan').forEach(b => boxes[+b.dataset.i] = b);
   const faces = await Promise.all(COMMITTEE.map(async (m, i) => { const p = await loadPhoto(m.photo); return {front:front(m, i, p), back:back(m)}; }));
   const cat = () => window.astraCat;
   const mount = (box, i) => {
