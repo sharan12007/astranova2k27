@@ -6,8 +6,8 @@
 <title>Astranova 2K27</title>
 <meta name="description" content="Astranova 2K27 — a two-day student technical symposium at Coimbatore Institute of Technology, 8–9 January 2027. Press start to explore the cosmos.">
 <meta name="theme-color" content="#04070a">
-<link rel="canonical" href="https://astranova2k27.vercel.app/">
-<meta property="og:url" content="https://astranova2k27.vercel.app/">
+<link rel="canonical" href="https://astranova2k27-production.up.railway.app/">
+<meta property="og:url" content="https://astranova2k27-production.up.railway.app/">
 <meta property="og:title" content="Astranova 2K27">
 <meta property="og:description" content="A two-day student technical symposium at Coimbatore Institute of Technology, 8–9 January 2027. Press start to explore the cosmos.">
 <meta property="og:type" content="website">
@@ -647,6 +647,7 @@ footer{border-top:3px solid var(--line);padding:70px 0 40px;overflow:hidden;posi
       <a href="#schedule">SCHEDULE</a>
       <a href="committee.html">CREW</a>
       <a href="#faq">FAQ</a>
+      <a href="profile.html" data-auth-link>SIGN IN</a>
       <a class="pbtn mint" href="#schedule" data-reg="" style="padding:12px 14px;font-size:9.5px">REGISTER</a>
     </nav>
     <button class="burger" id="burger" aria-label="Open menu" aria-expanded="false" aria-controls="links"><i></i></button>
@@ -894,6 +895,8 @@ footer{border-top:3px solid var(--line);padding:70px 0 40px;overflow:hidden;posi
 <script src="https://checkout.razorpay.com/v1/checkout.js" defer></script>
 <script src="js/config.js" defer></script>
 <script src="js/payments.js" defer></script>
+<script src="js/vendor/supabase-2.120.0.js" defer></script>
+<script src="js/auth.js" defer></script>
 <script>
 /* ==================================================================
    HOOKS FOR YOUR BACKEND (optional)

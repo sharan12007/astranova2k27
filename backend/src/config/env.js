@@ -6,6 +6,7 @@
 const REQUIRED = ['RAZORPAY_KEY_ID', 'RAZORPAY_KEY_SECRET'];
 
 const DEFAULT_ORIGINS = [
+  'https://astranova2k27-production.up.railway.app',
   'https://astranova2k27.vercel.app',
   'http://localhost:3000',
   'http://localhost:5173',

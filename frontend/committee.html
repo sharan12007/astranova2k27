@@ -6,8 +6,8 @@
 <title>Organizing Committee · Astranova 2K27</title>
 <meta name="description" content="Meet the organizing committee of Astranova 2K27, a two-day student technical symposium at Coimbatore Institute of Technology.">
 <meta name="theme-color" content="#04070a">
-<link rel="canonical" href="https://astranova2k27.vercel.app/committee.html">
-<meta property="og:url" content="https://astranova2k27.vercel.app/committee.html">
+<link rel="canonical" href="https://astranova2k27-production.up.railway.app/committee.html">
+<meta property="og:url" content="https://astranova2k27-production.up.railway.app/committee.html">
 <meta property="og:title" content="Organizing Committee · Astranova 2K27">
 <meta property="og:description" content="A two-day student technical symposium at Coimbatore Institute of Technology, 8–9 January 2027.">
 <meta property="og:type" content="website">
@@ -615,6 +615,7 @@ footer{border-top:3px solid var(--line);padding:70px 0 40px;overflow:hidden;posi
       <a href="index.html#schedule">SCHEDULE</a>
       <a href="committee.html" class="on" aria-current="page">CREW</a>
       <a href="index.html#faq">FAQ</a>
+      <a href="profile.html" data-auth-link>SIGN IN</a>
       <a class="pbtn mint" href="index.html#schedule" style="padding:12px 14px;font-size:9.5px">REGISTER</a>
     </nav>
     <button class="burger" id="burger" aria-label="Open menu" aria-expanded="false" aria-controls="links"><i></i></button>
@@ -643,6 +644,9 @@ footer{border-top:3px solid var(--line);padding:70px 0 40px;overflow:hidden;posi
   <div id="catFx"></div>
 </div>
 
+<script src="js/vendor/supabase-2.120.0.js" defer></script>
+<script src="js/config.js" defer></script>
+<script src="js/auth.js" defer></script>
 <script>
 (() => {
 'use strict';
