@@ -688,26 +688,8 @@ footer{border-top:3px solid var(--line);padding:70px 0 40px;overflow:hidden;posi
 
 <div class="ticker" aria-hidden="true"><div class="ticker-track" id="ticker"></div></div>
 
-<!-- ======================= ABOUT ======================= -->
-<section class="sec" id="about">
-  <div class="crt-warp-container" id="aboutCrt" aria-hidden="true"></div>
-  <div class="wrap about-grid">
-    <div>
-      <div class="kicker">PLAYER BRIEFING</div>
-      <h2 class="h2" data-fx="words">A new star is born<br>every <em>2K27</em> seconds.</h2>
-      <p class="lead" data-fx="wipe">ASTRANOVA 2K27 is a two‑day student technical symposium at Coimbatore Institute of Technology, welcoming more than 1,200 UG and PG students from all disciplines and from colleges across Tamil Nadu. Compete, collaborate and learn through technical competitions, game‑based coding challenges, a hackathon, a paper presentation and a hands‑on workshop, plus non‑technical events and Golden Byte, one of the biggest crowd‑pullers of the symposium.</p>
-      <div class="stats" data-fx="pop">
-        <div class="stat"><b data-count="1200">0</b><span>+ PLAYERS</span></div>
-        <div class="stat"><b data-count="20">0</b><span>EVENTS</span></div>
-        <div class="stat"><b data-count="2">0</b><span>DAYS OF PLAY</span></div>
-        <div class="stat"><b data-count="10">0</b><span>HACKATHON FINALISTS</span></div>
-      </div>
-    </div>
-  </div>
-</section>
-
 <!-- ======================= EVENTS ======================= -->
-<section class="sec" id="events" style="padding-top:0">
+<section class="sec" id="events">
   <div class="wrap">
     <div class="ev-head">
       <div>
@@ -1983,7 +1965,7 @@ if (reduce) observeReveals(); else addEventListener('astra:start', observeReveal
 /* ------------------------------------------------------------
    ZONES — nav highlight + the cat follows you between sections
    ------------------------------------------------------------ */
-const ZONE = {home:'LAUNCH PAD', about:'BRIEFING ROOM', events:'LEVEL SELECT', arcade:'ARCADE', schedule:'WORLD MAP', sponsors:'POWER-UPS', faq:'HELP SCREEN'};
+const ZONE = {home:'LAUNCH PAD', events:'LEVEL SELECT', arcade:'ARCADE', schedule:'WORLD MAP', sponsors:'POWER-UPS', faq:'HELP SCREEN'};
 const seen = new Set(); let curZone = null;
 const zio = new IntersectionObserver(es => es.forEach(e => {
   if (!e.isIntersecting || e.target === curZone) return;
@@ -2384,12 +2366,6 @@ void main() {
   st.raf = requestAnimationFrame(tick);
   return st;
 }
-createCRTWarp($('#aboutCrt'), {
-  color:'#4ef0b4', backgroundColor:'transparent', mask:'aperture', curvature:.25, persistence:.4,
-  columns:isMobile ? 56 : 80, brightness:.42, bloom:1.1, dpr:isMobile ? 1.5 : 2,
-  ignore:'#cat, .stat',
-  onChannel:ch => Cat.log(`ABOUT TV · CHANNEL ${String(ch + 1).padStart(2, '0')}`, {type:'cat', bubble:'CH ' + (ch + 1) + '! *STATIC*'})
-});
 
 /* ------------------------------------------------------------
    HERO: PIXEL SPACE
