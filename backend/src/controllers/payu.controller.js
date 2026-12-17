@@ -81,7 +81,7 @@ const initiate = wrap(async (req, res) => {
 /* ---------------- surl / furl ---------------- */
 function resultUrl(ok, orderId) {
   const base = env.frontendUrl();
-  if (ok) return `${base}/ticket.html?order_id=${encodeURIComponent(orderId)}`;
+  if (ok) return `${base}/team.html?order_id=${encodeURIComponent(orderId)}`;
   return `${base}/passes.html?payment=failed${orderId ? '&order_id=' + encodeURIComponent(orderId) : ''}`;
 }
 

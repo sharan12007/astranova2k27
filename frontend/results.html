@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Results · Astranova 2K27 Staff</title>
+<meta name="theme-color" content="#04070a">
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&family=Chakra+Petch:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/app.css">
+<style>
+.rbtns{display:flex;gap:6px;flex-wrap:wrap}
+.rbtns .small-btn.on{border-color:var(--mint);color:var(--bg);background:var(--mint)}
+.rbtns .small-btn.on.x{border-color:var(--red);background:var(--red)}
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="index.html">ASTRA<em>NOVA</em> STAFF</a>
+  <a class="back" href="scanner.html">◀ SCANNER</a>
+</header>
+
+<main class="wide-main">
+  <div class="box" id="vLoading"><p class="loading">LOADING…</p></div>
+  <div class="box" id="vNo" hidden>
+    <p class="kicker">// NO ACCESS</p>
+    <h1>Results are for coordinators</h1>
+    <p class="lead" id="noMsg">Sign in with the Google account the admin made coordinator for your event.</p>
+    <a class="pbtn" href="profile.html">▶ SIGN IN</a>
+  </div>
+
+  <div id="vMain" hidden>
+    <div class="box">
+      <p class="kicker">// RESULTS · <span id="meLine"></span></p>
+      <label>EVENT AND ROUND <select id="pick"></select></label>
+      <p class="hint" id="roundInfo"></p>
+      <div class="row">
+        <button class="pbtn mint" type="button" id="btnPublish">PUBLISH TO TEAMS</button>
+        <button class="pbtn ghost" type="button" id="btnReload">REFRESH</button>
+      </div>
+      <p class="msg" id="msg" role="status" hidden></p>
+    </div>
+    <div class="box">
+      <table class="list">
+        <thead><tr><th>TEAM</th><th>PLAYERS</th><th>PLAYED</th><th>RESULT</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+      <p class="hint" id="empty" hidden>No entries yet. For a desk round, entries appear here after they are checked in on the scanner.</p>
+    </div>
+  </div>
+</main>
+
+<script src="js/vendor/supabase-2.120.0.js"></script>
+<script src="js/config.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/astra-api.js"></script>
+<script src="js/astra-ui.js"></script>
+<script>
+(function () {
+  'use strict';
+  const $ = s => document.getElementById(s);
+  const { esc, time, dateTime, msg, upper } = window.AstraUI;
+  const show = id => ['vLoading', 'vNo', 'vMain'].forEach(v => { $(v).hidden = v !== id; });
+  const Api = window.AstraApi, Auth = window.AstraAuth;
+  let data = null;
+  const store = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
+  const LABEL = { qualified: '🏆 QUALIFIED', not_qualified: 'NOT QUALIFIED', disqualified: '⛔ DISQUALIFIED' };
+
+  const path = () => { const [e, r] = $('pick').value.split('|'); return '/api/results/' + encodeURIComponent(e) + '/' + r; };
+
+  async function boot() {
+    let user = null;
+    try { user = await Auth.getUser(); } catch (e) {}
+    if (!user) return show('vNo');
+    const r = await Api.call('/api/staff/me');
+    if (!r.ok) { $('noMsg').textContent = upper(r.data.error); return show('vNo'); }
+    const events = r.data.events.filter(e => e.can_judge);
+    if (!events.length) { $('noMsg').textContent = 'You are not a coordinator for any event.'; return show('vNo'); }
+    $('meLine').textContent = r.data.email;
+    $('pick').innerHTML = events.flatMap(e => e.rounds.map(rd => `<option value="${esc(e.id)}|${rd.round_no}">${esc(e.title)} · ${esc(rd.name)}</option>`)).join('');
+    const saved = store.get('astra_results_pick');
+    if (saved && [...$('pick').options].some(o => o.value === saved)) $('pick').value = saved;
+    show('vMain');
+    await load();
+  }
+
+  async function load() {
+    store.set('astra_results_pick', $('pick').value);
+    const r = await Api.call(path());
+    if (!r.ok) return msg($('msg'), upper(r.data.error), 'err');
+    render(r.data);
+  }
+
+  function render(d) {
+    data = d;
+    const rd = d.round;
+    $('roundInfo').textContent = (rd.online ? 'ONLINE ROUND: every entry of the event is listed. ' : 'Entries checked in on the scanner. ')
+      + 'Qualified: ' + d.qualified + (rd.max_qualifiers ? ' / ' + rd.max_qualifiers : '')
+      + (rd.max_qualifiers ? '' : ' (last round: mark winners as qualified, or leave blank)')
+      + (rd.published_at ? ' · PUBLISHED ' + dateTime(rd.published_at) : ' · NOT PUBLISHED');
+    $('btnPublish').textContent = rd.published_at ? 'UNPUBLISH' : 'PUBLISH TO TEAMS';
+    $('empty').hidden = !!d.entries.length;
+    $('rows').innerHTML = d.entries.map(e => `<tr>
+      <td>${esc(e.team_name)}<br><span class="hint">${esc(e.team_id)}${e.label !== 'A' ? ' · ENTRY ' + esc(e.label) : ''}</span></td>
+      <td>${e.members.map(esc).join('<br>')}</td>
+      <td>${e.checked_in_at ? esc(time(e.checked_in_at)) : '—'}</td>
+      <td><div class="rbtns">
+        ${['qualified', 'not_qualified', 'disqualified'].map(k => `<button class="small-btn${e.result === k ? ' on' + (k !== 'qualified' ? ' x' : '') : ''}" type="button" data-entry="${esc(e.id)}" data-result="${k}">${LABEL[k]}</button>`).join('')}
+        ${e.result ? `<button class="small-btn" type="button" data-entry="${esc(e.id)}" data-result="">CLEAR</button>` : ''}
+      </div></td></tr>`).join('');
+  }
+
+  $('rows').onclick = async ev => {
+    const b = ev.target.closest('[data-entry]');
+    if (!b) return;
+    b.disabled = true;
+    const r = await Api.call(path(), { method: 'POST', body: { entry_id: b.dataset.entry, result: b.dataset.result || null } });
+    if (!r.ok) { b.disabled = false; return msg($('msg'), upper(r.data.error), 'err'); }
+    msg($('msg'), '✓ SAVED', 'ok');
+    render(r.data);
+  };
+
+  $('btnPublish').onclick = async () => {
+    const on = !(data && data.round.published_at);
+    if (on && !confirm('Publish this round? Teams will see their result in the app.')) return;
+    const r = await Api.call(path() + '/publish', { method: 'POST', body: { published: on } });
+    if (!r.ok) return msg($('msg'), upper(r.data.error), 'err');
+    msg($('msg'), on ? '✓ PUBLISHED' : 'UNPUBLISHED', 'ok');
+    render(r.data);
+  };
+  $('btnReload').onclick = load;
+  $('pick').onchange = load;
+
+  boot().catch(() => show('vNo'));
+})();
+</script>
+</body>
+</html>

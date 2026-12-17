@@ -20,8 +20,8 @@ app.use(cors({
     console.warn(`[cors] blocked origin ${String(origin).slice(0, 100)} (add it to ALLOWED_ORIGINS)`);
     cb(new HttpError(403, 'origin not allowed'));
   },
-  methods: ['GET', 'POST'],
-  allowedHeaders: ['Content-Type', 'Authorization', 'X-Scanner-Key']
+  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
+  allowedHeaders: ['Content-Type', 'Authorization']
 }));
 app.use(express.json({ limit: '10kb' }));
 
@@ -34,7 +34,9 @@ app.use((err, req, res, next) => {
   if (err && err.type === 'entity.parse.failed') return res.status(400).json({ error: 'invalid JSON body' });
   const status = err instanceof HttpError ? err.status : 500;
   if (status === 500 && !(err instanceof HttpError)) console.error('[server] unexpected error:', err && err.message);
-  res.status(status).json({ error: status === 500 && !(err instanceof HttpError) ? 'server error' : err.message });
+  const body = { error: status === 500 && !(err instanceof HttpError) ? 'server error' : err.message };
+  if (err && err.extra && typeof err.extra === 'object') Object.assign(body, err.extra);
+  res.status(status).json(body);
 });
 
 module.exports = app;

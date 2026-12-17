@@ -63,5 +63,5 @@ module.exports = {
   supabaseUrl: () => trimSlash(read('SUPABASE_URL') || DEFAULT_SUPABASE_URL),
   supabaseKey: () => read('SUPABASE_PUBLISHABLE_KEY') || DEFAULT_SUPABASE_KEY,
 
-  scannerKey: () => read('SCANNER_KEY')
+  adminEmails: () => read('ADMIN_EMAILS').split(',').map(s => s.trim().toLowerCase()).filter(Boolean)
 };

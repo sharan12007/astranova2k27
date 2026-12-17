@@ -1,15 +1,16 @@
 /* ==================================================================
-   Passes, orders and tickets for the signed-in player.
-   GET  /api/passes              the 4 passes, prices and their events (public)
-   POST /api/orders              { pass_id } → an order to pay (signed in, profile saved)
-   GET  /api/me/orders           my orders
-   GET  /api/me/tickets          my valid tickets (as captain or team member)
-   GET  /api/tickets/:order_id   my ticket for that order, with its QR code and team
+   Passes and orders for the signed-in player.
+   GET  /api/passes            the passes on sale, prices and their events (public)
+   POST /api/orders            { pass_id } → an order to pay. The pass joins the
+                               buyer's own team (created on the first payment).
+   GET  /api/me/orders         my orders
+   GET  /api/orders/:order_id  status of my order and its team (after PayU)
    ================================================================== */
 const env = require('../config/env');
+const db = require('../db');
 const auth = require('../services/auth.service');
 const store = require('../services/store');
-const { ticketQr } = require('../services/qr.service');
+const teams = require('../services/teams.service');
 const { HttpError } = require('../utils/errors');
 const { ORDER_ID_RE } = require('../utils/ids');
 
@@ -27,13 +28,19 @@ const createOrder = wrap(async (req, res) => {
   if (!passId) throw new HttpError(400, 'pass_id: required');
   const pass = await store.findPass(passId);
   if (!pass) throw new HttpError(400, 'pass_id: unknown pass');
+  if (await teams.isLocked()) throw new HttpError(409, 'registration is closed');
 
   const profile = await auth.getProfile(user);
   if (!profile) throw new HttpError(400, 'please complete your profile (name, college, phone) first');
   await store.upsertParticipant(user, profile);
 
-  if (await store.hasPaidPass(user.id, pass.id) || await store.holdsPass(user.email, pass.id)) {
-    throw new HttpError(409, 'you already have this pass');
+  // The pass goes to the buyer's own team: block a pass it already has, or one adding no new event.
+  const teamId = await teams.ownTeamId(user.id);
+  if (teamId) {
+    if ((await teams.teamPassIds(teamId)).includes(pass.id)) throw new HttpError(409, 'your team already has this pass');
+    const have = await teams.teamEventIds(teamId);
+    const { rows } = await db.query('select event_id from pass_events where pass_id = $1', [pass.id]);
+    if (rows.length && rows.every(r => have.has(r.event_id))) throw new HttpError(409, 'your team already has every event in this pass');
   }
 
   const order = (await store.findReusableOrder(user.id, pass)) || (await store.createOrder(user, pass));
@@ -46,49 +53,14 @@ const myOrders = wrap(async (req, res) => {
   res.json({ orders: await store.listOrdersForUser(user.id) });
 });
 
-const myTickets = wrap(async (req, res) => {
-  const user = await auth.requireUser(req);
-  res.set('Cache-Control', 'no-store');
-  res.json({ tickets: await store.listMyTickets(user.id) });
-});
-
-const ticket = wrap(async (req, res) => {
+const orderStatus = wrap(async (req, res) => {
   const user = await auth.requireUser(req);
   const orderId = String(req.params.order_id || '');
   if (!ORDER_ID_RE.test(orderId)) throw new HttpError(400, 'order_id: invalid');
   const order = await store.getOrder(orderId);
-  if (!order) throw new HttpError(404, 'order not found');
-  const isCaptain = String(order.user_id).toLowerCase() === String(user.id).toLowerCase();
-  if (isCaptain && order.status !== 'paid') {
-    return res.status(409).json({ error: 'payment not confirmed yet', status: order.status });
-  }
-  const t = await store.getTicketForUser(orderId, user.id);
-  if (!t) throw new HttpError(404, 'ticket not found');
-  const team = await store.getTeam(orderId);
+  if (!order || String(order.user_id).toLowerCase() !== user.id) throw new HttpError(404, 'order not found');
   res.set('Cache-Control', 'no-store');
-  res.json({
-    ticket_id: t.id,
-    order_id: t.order_id,
-    status: t.status,
-    role: t.role,
-    pass: { id: t.pass_id, title: t.pass_title },
-    events: t.events,
-    name: t.full_name,
-    college: t.college,
-    email: t.email,
-    amount: order.amount,
-    issued_at: t.created_at,
-    qr: t.status === 'valid' ? await ticketQr(t.code) : null,
-    team: {
-      max: store.TEAM_MAX,
-      captain: { name: team.full_name, college: team.college },
-      members: team.members.map(m => ({
-        email: m.email,
-        name: m.full_name || null,
-        status: m.status // invited | accepted
-      }))
-    }
-  });
+  res.json({ order_id: order.id, status: order.status, pass: { id: order.pass_id, title: order.pass_title }, team_id: order.team_id });
 });
 
-module.exports = { list, createOrder, myOrders, myTickets, ticket };
+module.exports = { list, createOrder, myOrders, orderStatus };

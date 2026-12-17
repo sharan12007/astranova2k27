@@ -10,94 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&family=Chakra+Petch:wght@400;500;600;700&display=swap" rel="stylesheet">
-<style>
-:root{
-  --bg:#04070a; --panel:#0c1619; --panel2:#0f1d21; --line:#1b2d32;
-  --silver:#e4e9eb; --silver2:#a8b3b8; --silver3:#5e6a6f;
-  --mint:#4ef0b4; --mint3:#0e5e46; --mint4:#07291f; --red:#ff6b7a;
-  --ink:#eef3f4; --muted:#8a989d;
-  --px:'Press Start 2P', monospace; --vt:'VT323', monospace; --sans:'Chakra Petch', system-ui, sans-serif;
-}
-*{box-sizing:border-box}
-html,body{margin:0;min-height:100%}
-body{background:var(--bg);color:var(--ink);font:16px/1.55 var(--sans);
-  background-image:radial-gradient(circle at 50% -10%, #0e5e4633, transparent 60%),
-    linear-gradient(var(--line) 1px, transparent 1px), linear-gradient(90deg, var(--line) 1px, transparent 1px);
-  background-size:auto, 48px 48px, 48px 48px; background-position:0 0, -1px -1px, -1px -1px}
-a{color:var(--mint)}
-[hidden]{display:none !important}
-
-.top{display:flex;justify-content:space-between;align-items:center;max-width:1100px;margin:0 auto;padding:22px 20px}
-.brand{font:13px var(--px);letter-spacing:.06em;color:var(--silver);text-decoration:none}
-.brand em{font-style:normal;color:var(--mint)}
-.back{font:9.5px var(--px);letter-spacing:.1em;color:var(--silver2);text-decoration:none}
-.back:hover{color:var(--mint)}
-
-main{max-width:560px;margin:0 auto;padding:24px 20px 80px}
-.box{background:rgba(12,22,25,.94);border:3px solid var(--line);box-shadow:8px 8px 0 var(--mint4);padding:28px clamp(18px,5vw,34px)}
-.kicker{font:10px var(--px);letter-spacing:.12em;color:var(--mint);margin:0 0 14px}
-h1{font:clamp(17px,4.6vw,22px)/1.5 var(--px);margin:0 0 12px}
-p.lead{color:var(--silver2);margin:0 0 24px}
-
-.pbtn{--c:var(--silver);--t:var(--bg);display:inline-flex;align-items:center;justify-content:center;gap:12px;font:11px var(--px);letter-spacing:.08em;
-  padding:16px 20px;background:var(--c);color:var(--t);border:0;cursor:pointer;text-decoration:none;
-  box-shadow:5px 5px 0 var(--mint3);transition:transform .08s, box-shadow .08s}
-.pbtn:hover{transform:translate(-2px,-2px);box-shadow:7px 7px 0 var(--mint3)}
-.pbtn:active{transform:translate(3px,3px);box-shadow:2px 2px 0 var(--mint3)}
-.pbtn.mint{--c:var(--mint);box-shadow:5px 5px 0 var(--silver3),0 0 26px #4ef0b444}
-.pbtn.ghost{--c:transparent;--t:var(--silver2);box-shadow:none;border:3px solid var(--silver3);padding:13px 16px}
-.pbtn.ghost:hover{border-color:var(--red);color:var(--red);transform:none}
-.pbtn[disabled]{opacity:.6;pointer-events:none}
-.pbtn.wide{width:100%}
-.g{width:20px;height:20px;background:#fff;padding:2px;flex:none}
-
-.who{display:flex;gap:16px;align-items:center;padding:0 0 22px;margin:0 0 22px;border-bottom:2px dashed var(--line)}
-.who img,.who .ph{width:58px;height:58px;border:3px solid var(--mint);image-rendering:auto;flex:none;object-fit:cover;background:var(--mint4)}
-.who .ph{display:grid;place-items:center;font:20px var(--px);color:var(--mint)}
-.who b{display:block;font-size:19px;line-height:1.3}
-.who span{color:var(--muted);font-size:14px;word-break:break-all}
-.badge{display:inline-block;margin-top:6px;font:8.5px var(--px);letter-spacing:.08em;padding:6px 8px;border:2px solid var(--silver3);color:var(--silver2)}
-.badge.ok{border-color:var(--mint);color:var(--mint)}
-
-form{display:grid;gap:16px}
-label{display:grid;gap:7px;font:9.5px var(--px);letter-spacing:.1em;color:var(--silver2)}
-input{font:20px var(--vt);color:var(--ink);background:var(--bg);border:3px solid var(--line);padding:10px 12px;outline:none;width:100%}
-input:focus{border-color:var(--mint)}
-input[readonly]{color:var(--muted);border-style:dashed}
-small.hint{font:14px var(--sans);letter-spacing:0;color:var(--muted)}
-.row{display:flex;gap:12px;flex-wrap:wrap;margin-top:6px}
-.row .pbtn{flex:1 1 180px}
-
-.msg{font:18px var(--vt);margin:0;padding:10px 12px;border:2px solid var(--line)}
-.msg.ok{border-color:var(--mint);color:var(--mint)}
-.msg.err{border-color:var(--red);color:var(--red)}
-.note{font-size:13px;color:var(--muted);margin:18px 0 0}
-.loading{font:11px var(--px);color:var(--mint);letter-spacing:.1em;animation:blink 1s steps(2) infinite}
-@keyframes blink{50%{opacity:.35}}
-main.wide-main{max-width:980px;display:grid;gap:26px}
-.testbar{font:9px var(--px);letter-spacing:.1em;color:#ffd27a;border:2px dashed #7a6233;padding:10px 12px;margin:0 0 20px}
-.passes{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:18px}
-.passcard{display:grid;gap:12px;align-content:start;background:var(--panel2);border:3px solid var(--line);padding:18px}
-.passcard h3{font:12px/1.6 var(--px);margin:0;color:var(--silver)}
-.passcard .price{font:22px var(--px);color:var(--mint)}
-.passcard details{font:18px var(--vt);color:var(--silver2)}
-.passcard summary{cursor:pointer;font:9px var(--px);letter-spacing:.08em;color:var(--muted)}
-.passcard ul{margin:8px 0 0;padding-left:18px}
-.passcard .pbtn{width:100%}
-.passcard.pick{border-color:var(--mint);box-shadow:0 0 0 3px var(--mint3),0 0 26px #4ef0b444}
-.mine{display:grid;gap:10px}
-.mrow{display:flex;gap:14px;align-items:center;flex-wrap:wrap;padding:12px 14px;border:2px solid var(--line);text-decoration:none;color:var(--ink)}
-.mrow:hover{border-color:var(--mint)}
-.mrow b{font:10px var(--px);flex:1 1 160px}
-.mrow span{font:18px var(--vt);color:var(--silver2)}
-.mrow em{font:9px var(--px);font-style:normal;color:var(--mint)}
-.invbox{border-color:var(--mint)}
-.inv{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:12px 14px;border:2px solid var(--line)}
-.inv + .inv{margin-top:10px}
-.inv p{flex:1 1 220px;margin:0;font:19px/1.3 var(--vt)}
-.inv p b{font:10px/1.8 var(--px);display:block;color:var(--mint)}
-.inv .pbtn{padding:12px 14px;font-size:9.5px}
-</style>
+<link rel="stylesheet" href="css/app.css">
 </head>
 <body>
 <header class="top">
@@ -106,7 +19,7 @@ main.wide-main{max-width:980px;display:grid;gap:26px}
 </header>
 
 <main class="wide-main">
-  <div class="box" id="vLoading"><p class="loading">LOADING PASSES…</p></div>
+  <div class="box" id="vLoading"><p class="loading">LOADING…</p></div>
 
   <div class="box" id="vSignedOut" hidden>
     <p class="kicker">// PLAYER LOGIN</p>
@@ -118,29 +31,31 @@ main.wide-main{max-width:980px;display:grid;gap:26px}
   <div class="box" id="vNoProfile" hidden>
     <p class="kicker">// ONE MORE STEP</p>
     <h1>Complete your profile</h1>
-    <p class="lead">We need your full name, college and phone number before you pay.</p>
+    <p class="lead">We need your full name, college and phone number first.</p>
     <a class="pbtn mint wide" href="profile.html">▶ COMPLETE PROFILE</a>
   </div>
 
-  <div id="vPasses" hidden>
-    <div class="box invbox" id="invBox" hidden>
+  <div id="vMain" hidden>
+    <div class="box" id="invBox" hidden style="border-color:var(--mint)">
       <p class="kicker">// TEAM REQUESTS</p>
-      <div id="invList"></div>
+      <div class="rows" id="invList"></div>
       <p class="msg" id="invMsg" role="status" hidden></p>
     </div>
 
-    <div class="box">
-      <p class="kicker">// CHOOSE YOUR PASS</p>
-      <h1>Astranova 2K27 passes</h1>
-      <p class="lead" id="who"></p>
-      <p class="msg err" id="payMsg" role="alert" hidden></p>
-      <p class="testbar" id="testBar" hidden>TEST MODE · PAY WITH A PAYU TEST CARD · NO REAL MONEY</p>
-      <div class="passes" id="passGrid"></div>
+    <div class="box" id="teamsBox" hidden>
+      <p class="kicker">// MY TEAMS</p>
+      <div class="rows" id="teamList"></div>
     </div>
 
-    <div class="box" id="mineBox" hidden>
-      <p class="kicker">// MY TICKETS</p>
-      <div class="mine" id="mine"></div>
+    <div class="box">
+      <p class="kicker">// BUY A PASS</p>
+      <h1 id="buyTitle">Astranova 2K27 passes</h1>
+      <p class="lead" id="who"></p>
+      <p class="msg err" id="payMsg" role="alert" hidden></p>
+      <p class="testbar" id="testBar" hidden>TEST MODE · PAY WITH A PAYU TEST METHOD · NO REAL MONEY</p>
+      <p class="warnbar" id="closedBar" hidden>REGISTRATION IS CLOSED.</p>
+      <p class="hint" id="buyHint">You pay once for your team. After paying you get one team QR and can add up to 3 friends.</p>
+      <div class="grid2" id="passGrid"></div>
     </div>
   </div>
 
@@ -155,111 +70,109 @@ main.wide-main{max-width:980px;display:grid;gap:26px}
 <script src="js/config.js"></script>
 <script src="js/auth.js"></script>
 <script src="js/astra-api.js"></script>
+<script src="js/astra-ui.js"></script>
 <script>
 (function () {
   'use strict';
   const $ = s => document.getElementById(s);
-  const views = ['vLoading', 'vSignedOut', 'vNoProfile', 'vPasses', 'vBroken'];
+  const { esc, rupees, msg, upper } = window.AstraUI;
+  const views = ['vLoading', 'vSignedOut', 'vNoProfile', 'vMain', 'vBroken'];
   const show = id => views.forEach(v => { $(v).hidden = v !== id; });
-  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const rupees = a => '₹' + Number(a).toLocaleString('en-IN', {maximumFractionDigits: 2});
   const Auth = window.AstraAuth, Api = window.AstraApi;
   const q = new URLSearchParams(location.search);
-
-  function showMsg(text) { const m = $('payMsg'); m.textContent = text || ''; m.hidden = !text; }
+  const picked = q.get('pass') || '';
+  let user = null;
 
   async function boot() {
     if (!Auth || !Auth.ready || !Api) { $('brokenMsg').textContent = 'Sign-in is not set up on this site.'; return show('vBroken'); }
-    let user = null;
     try { user = await Auth.getUser(); } catch (e) { /* signed out */ }
     if (!user) return show('vSignedOut');
-
     const prof = await Auth.client.from('profiles').select('full_name, college, phone').eq('id', user.id).maybeSingle();
     if (!prof.data) return show('vNoProfile');
     $('who').textContent = prof.data.full_name + ' · ' + prof.data.college + ' · ' + (user.email || '');
 
     const [passes, mine, invites] = await Promise.all([
-      Api.call('/api/passes', {auth: false}), Api.call('/api/me/tickets'), Api.call('/api/me/invites')
+      Api.call('/api/passes', { auth: false }), Api.call('/api/me/teams'), Api.call('/api/me/invites')
     ]);
     if (!passes.ok) { $('brokenMsg').textContent = (passes.data.error || 'Could not load passes') + '.'; return show('vBroken'); }
     $('testBar').hidden = passes.data.mode !== 'test';
 
-    const picked = q.get('pass') || '';
-    const tickets = (mine.ok && mine.data.tickets) || [];
-    const paid = new Set(tickets.map(t => t.pass_id));
+    const teams = (mine.ok && mine.data.teams) || [];
+    const locked = !!(mine.ok && mine.data.locked);
+    $('closedBar').hidden = !locked;
+    const own = teams.find(t => t.role === 'captain');
+    const owned = new Set(own ? own.pass_ids : []);
+    if (own) {
+      $('buyTitle').textContent = 'Add a pass to your team';
+      $('buyHint').textContent = 'A new pass joins your team ' + own.name + ' with the same team QR, and its events unlock in your team planner.';
+    }
+
     $('passGrid').innerHTML = passes.data.passes.map(p => `
-      <article class="passcard${p.id === picked ? ' pick' : ''}">
+      <article class="card${p.id === picked ? ' pick' : ''}">
         <h3>${esc(p.title)}</h3>
-        <div class="price">${rupees(p.amount)}</div>
+        <div class="price">${rupees(p.amount)} <small class="hint">/ team</small></div>
         <details><summary>${p.events.length} EVENT${p.events.length === 1 ? '' : 'S'}</summary>
           <ul>${p.events.map(e => `<li>${esc(e.title)}</li>`).join('')}</ul></details>
-        ${paid.has(p.id)
-          ? '<span class="badge ok">✓ YOU HAVE THIS PASS</span>'
+        ${owned.has(p.id)
+          ? '<span class="badge ok">✓ YOUR TEAM HAS THIS PASS</span>'
+          : locked ? '<span class="badge">CLOSED</span>'
           : `<button class="pbtn mint" type="button" data-pass="${esc(p.id)}">PAY ${rupees(p.amount)}</button>`}
       </article>`).join('');
 
-    renderMine(tickets);
-    renderInvites((invites.ok && invites.data.invites) || []);
-    show('vPasses');
-    const pickEl = document.querySelector('.passcard.pick');
-    if (pickEl) pickEl.scrollIntoView({block: 'center'});
+    $('teamsBox').hidden = !teams.length;
+    $('teamList').innerHTML = teams.map(t => `
+      <a class="mrow" href="team.html?team_id=${encodeURIComponent(t.id)}">
+        <b>${esc(t.name)}</b><span>${esc(t.passes || 'NO PASS YET')} · ${t.role === 'captain' ? 'CAPTAIN' : 'MEMBER'}</span><em>OPEN TEAM ▶</em>
+      </a>`).join('');
 
-    if (q.get('payment') === 'failed') showMsg('PAYMENT FAILED OR CANCELLED. NO PASS WAS ISSUED. YOU CAN TRY AGAIN.');
+    const inv = (invites.ok && invites.data.invites) || [];
+    $('invBox').hidden = !inv.length;
+    $('invList').innerHTML = inv.map(i => `
+      <div class="inv">
+        <p><b>${esc(i.team_name)} · ${esc(i.passes)}</b>${esc(i.captain_name)} (${esc(i.captain_college)}) invited you to join their team.</p>
+        ${locked ? '<span class="badge">CLOSED</span>' : `
+        <button class="pbtn mint" type="button" data-accept="${esc(i.team_id)}">ACCEPT</button>
+        <button class="pbtn ghost" type="button" data-decline="${esc(i.team_id)}">DECLINE</button>`}
+      </div>`).join('');
+
+    show('vMain');
+    const pickEl = document.querySelector('.card.pick');
+    if (pickEl) pickEl.scrollIntoView({ block: 'center' });
+    if (q.get('payment') === 'failed') msg($('payMsg'), 'PAYMENT FAILED OR CANCELLED. NO PASS WAS ADDED. YOU CAN TRY AGAIN.', 'err');
     if (location.search) history.replaceState(null, '', location.pathname);
   }
-
-  function renderMine(list) {
-    $('mineBox').hidden = !list.length;
-    $('mine').innerHTML = list.map(t => `
-      <a class="mrow" href="ticket.html?order_id=${encodeURIComponent(t.order_id)}">
-        <b>${esc(t.pass_title)}</b><span>${esc(t.ticket_id)} · ${t.role === 'captain' ? 'CAPTAIN' : 'TEAM MEMBER'}</span><em>VIEW TICKET ▶</em>
-      </a>`).join('');
-  }
-
-  function renderInvites(list) {
-    $('invBox').hidden = !list.length;
-    $('invList').innerHTML = list.map(i => `
-      <div class="inv">
-        <p><b>${esc(i.pass_title)}</b>${esc(i.captain_name)} (${esc(i.captain_college)}) invited you to join their team.</p>
-        <button class="pbtn mint" type="button" data-accept="${esc(i.order_id)}">ACCEPT</button>
-        <button class="pbtn ghost" type="button" data-decline="${esc(i.order_id)}">DECLINE</button>
-      </div>`).join('');
-  }
-
-  $('invList').addEventListener('click', async e => {
-    const a = e.target.closest('[data-accept]'), d = e.target.closest('[data-decline]');
-    if (!a && !d) return;
-    const id = (a || d).dataset[a ? 'accept' : 'decline'];
-    $('invList').querySelectorAll('button').forEach(b => { b.disabled = true; });
-    const r = await Api.call('/api/teams/' + encodeURIComponent(id) + (a ? '/accept' : '/decline'), {method: 'POST'});
-    if (r.ok && a) { location.href = 'ticket.html?order_id=' + encodeURIComponent(id); return; }
-    if (r.ok) { location.reload(); return; }
-    const m = $('invMsg');
-    m.textContent = String((r.data && r.data.error) || 'Something went wrong').toUpperCase();
-    m.className = 'msg err'; m.hidden = false;
-    $('invList').querySelectorAll('button').forEach(b => { b.disabled = false; });
-  });
 
   $('passGrid').addEventListener('click', async e => {
     const btn = e.target.closest('[data-pass]');
     if (!btn) return;
     const label = btn.textContent;
     document.querySelectorAll('[data-pass]').forEach(b => { b.disabled = true; });
-    btn.textContent = 'STARTING…'; showMsg('');
+    btn.textContent = 'STARTING…'; msg($('payMsg'), '');
     const fail = text => {
-      showMsg(String(text || 'COULD NOT START PAYMENT').toUpperCase());
+      msg($('payMsg'), upper(text || 'COULD NOT START PAYMENT'), 'err');
       document.querySelectorAll('[data-pass]').forEach(b => { b.disabled = false; });
       btn.textContent = label;
     };
-    const o = await Api.call('/api/orders', {method: 'POST', body: {pass_id: btn.dataset.pass}});
+    const o = await Api.call('/api/orders', { method: 'POST', body: { pass_id: btn.dataset.pass } });
     if (!o.ok) return fail(o.data.error);
-    const r = await Api.call('/api/payu/initiate', {method: 'POST', body: {order_id: o.data.order_id}});
+    const r = await Api.call('/api/payu/initiate', { method: 'POST', body: { order_id: o.data.order_id } });
     if (!r.ok || !r.data.action || !r.data.params) return fail(r.data.error);
     btn.textContent = 'OPENING PAYU…';
     Api.payWithPayU(r.data.action, r.data.params); // leaves this page
   });
 
-  // Back button after going to PayU: re-enable the buttons.
+  $('invList').addEventListener('click', async e => {
+    const a = e.target.closest('[data-accept]'), d = e.target.closest('[data-decline]');
+    if (!a && !d) return;
+    const id = a ? a.dataset.accept : d.dataset.decline;
+    $('invList').querySelectorAll('button').forEach(b => { b.disabled = true; });
+    const r = await Api.call('/api/teams/' + encodeURIComponent(id) + (a ? '/accept' : '/decline'), { method: 'POST' });
+    if (r.ok && a) { location.href = 'team.html?team_id=' + encodeURIComponent(id); return; }
+    if (r.ok) { location.reload(); return; }
+    msg($('invMsg'), upper(r.data && r.data.error), 'err');
+    $('invList').querySelectorAll('button').forEach(b => { b.disabled = false; });
+  });
+
   addEventListener('pageshow', e => { if (e.persisted) document.querySelectorAll('[data-pass]').forEach(b => { b.disabled = false; }); });
 
   boot().catch(() => { $('brokenMsg').textContent = 'Something went wrong. Please reload the page.'; show('vBroken'); });

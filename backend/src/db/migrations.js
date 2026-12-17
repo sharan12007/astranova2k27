@@ -1,0 +1,137 @@
+/* ==================================================================
+   One-time data migrations. Each runs once, in order, inside a
+   transaction; the last one done is kept in app_settings.schema_version.
+   Event sizes, rounds and times come from the ASTRANOVA 2K27 Technical
+   and Non-Technical Events Workflow documents (website event list).
+   After this, change anything directly in the database tables.
+   ================================================================== */
+const crypto = require('crypto');
+
+const T = (day, hm) => `2027-01-${day}T${hm}:00+05:30`; // IST
+
+// id: [min, max, max_entries, capacity, rounds: [name, start, end, max_qualifiers, online]]
+const EVENT_SETUP = {
+  // ---- Tech Pass ----
+  'paper-presentation':      [1, 4, 1, null, [['PRESENTATION', T('08', '10:00'), null, null]]],      // runs until every team has presented
+  'competitive-programming': [1, 1, 4, null, [['ROUND 1', T('08', '10:00'), T('08', '11:15'), 20], ['ROUND 2 · FINAL', T('09', '10:00'), T('09', '11:15'), null]]],
+  'craziest-website-wins':   [2, 3, 1, null, [['ROUND 1', T('08', '10:00'), T('08', '10:55'), 8], ['ROUND 2 · FINAL TWIST', T('08', '11:05'), T('08', '12:05'), null]]],
+  'syntax-speedway':         [2, 4, 1, null, [['QUALIFYING LAP', T('08', '12:35'), T('08', '14:05'), 10], ['GRAND FINAL LAP', T('08', '14:15'), T('08', '15:45'), null]]],
+  'bomb-diffuse':            [3, 3, 1, null, [['ROUND 1', T('08', '14:15'), T('08', '14:54'), 10], ['ROUND 2', T('08', '15:05'), T('08', '15:45'), null]]],
+  'capture-the-flag':        [2, 3, 1, null, [['ROUND 1', T('09', '10:00'), T('09', '11:30'), 10], ['ROUND 2', T('09', '11:40'), T('09', '13:10'), null]]],
+  'imposter-the-code':       [4, 4, 1, null, [['GAME', T('09', '11:40'), T('09', '15:05'), null]]],
+  'comic-codex':             [3, 3, 1, null, [['CHAPTERS', T('09', '14:15'), T('09', '15:45'), null]]],
+  // ---- not in any pass yet (Flagship not decided) ----
+  'workshop':                [1, 4, 1, null, [['WORKSHOP', T('09', '14:30'), T('09', '16:00'), null]]],
+  // ---- Hackathon Pass ----
+  'hackathon':               [1, 4, 1, null, [['ROUND 1 · ONLINE', '2027-01-03T09:00:00+05:30', '2027-01-03T21:00:00+05:30', 10, true], ['ROUND 2 · OFFLINE FINAL', T('09', '10:00'), T('09', '18:00'), null]]],
+  // ---- Non-Tech Pass ----
+  'carrom-challenge':        [1, 2, 1, 32, [['ROUND 1', T('08', '10:00'), T('08', '10:30'), 16], ['ROUND 2', T('08', '10:30'), T('08', '11:00'), 8], ['QUARTER-FINALS', T('08', '11:00'), T('08', '11:20'), 4], ['SEMI-FINALS', T('08', '11:20'), T('08', '11:40'), 2], ['FINAL', T('08', '11:40'), T('08', '12:00'), null]]],
+  'rubber-band-mission':     [3, 3, 1, null, [['RUBBER BAND PYRAMID', T('08', '11:45'), T('08', '12:25'), 8], ['STRAW BALL RELAY', T('08', '12:35'), T('08', '13:15'), null]]],
+  'escape-room':             [3, 4, 1, 24, [['SESSION', T('09', '09:00'), null, null]]],           // 15-minute booked sessions, 9 AM to 1 PM
+  'guess-the-object':        [2, 3, 1, null, [['ROUND 1 · TOUCH', T('09', '11:30'), T('09', '12:00'), 10], ['ROUND 2 · SHAKE AND WEIGH', T('09', '12:00'), T('09', '12:20'), 4], ['ROUND 3 · DESCRIBE AND DRAW', T('09', '12:25'), T('09', '12:50'), null]]],
+  'predators-pursuit':       [1, 4, 1, null, [['ROUND 1', null, null, null]]],
+  'brain-glitch':            [1, 4, 1, null, [['ROUND 1', null, null, null]]],
+  'treasure-hunt':           [1, 4, 1, null, [['ROUND 1', null, null, null]]],
+  'free-fire':               [1, 4, 1, null, [['ROOM MATCH', null, null, null]]],
+  'bgmi':                    [1, 4, 1, null, [['ROOM MATCH', null, null, null]]],
+  'turf-football':           [1, 4, 1, null, [['ROUND 1', null, null, null]]]
+};
+
+const PASS_EVENTS = {
+  tech: ['paper-presentation', 'competitive-programming', 'craziest-website-wins', 'syntax-speedway',
+         'bomb-diffuse', 'capture-the-flag', 'imposter-the-code', 'comic-codex'],
+  'non-tech': ['carrom-challenge', 'rubber-band-mission', 'escape-room', 'guess-the-object', 'predators-pursuit',
+               'brain-glitch', 'treasure-hunt', 'free-fire', 'bgmi', 'turf-football'],
+  hackathon: ['hackathon'],
+  flagship: [] // not decided yet: hidden from sale
+};
+
+const randomCode = n => {
+  const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  return [...crypto.randomBytes(n)].map(b => A[b % 32]).join('');
+};
+
+const MIGRATIONS = [
+  {
+    version: 2,
+    name: 'event sizes, rounds and pass contents from the event workflow documents',
+    async run(c) {
+      let order = 0;
+      for (const [id, [min, max, entries, capacity, rounds]] of Object.entries(EVENT_SETUP)) {
+        await c.query(
+          `update events set min_size = $2, max_size = $3, max_entries = $4, capacity = $5, sort_order = $6 where id = $1`,
+          [id, min, max, entries, capacity, ++order]);
+        await c.query('delete from event_rounds where event_id = $1', [id]);
+        for (let i = 0; i < rounds.length; i++) {
+          const [name, start, end, maxQ, online] = rounds[i];
+          await c.query(
+            `insert into event_rounds (event_id, round_no, name, starts_at, ends_at, max_qualifiers, online)
+             values ($1, $2, $3, $4, $5, $6, $7)`, [id, i + 1, name, start, end, maxQ, !!online]);
+        }
+      }
+      await c.query('delete from pass_events');
+      for (const [pass, list] of Object.entries(PASS_EVENTS)) {
+        for (const ev of list) await c.query('insert into pass_events (pass_id, event_id) values ($1, $2)', [pass, ev]);
+      }
+      await c.query(`update pass_types set active = false where id = 'flagship'`);
+      await c.query(
+        `insert into app_settings (key, value) values ('planner_lock_at', '2027-01-07T23:59:00+05:30')
+         on conflict (key) do nothing`);
+    }
+  },
+  {
+    version: 3,
+    name: 'existing paid orders become teams with one team QR',
+    async run(c) {
+      const caps = await c.query(
+        `select distinct o.user_id, o.email, p.full_name
+           from orders o join participants p on p.user_id = o.user_id
+          where o.status = 'paid'`);
+      for (const cap of caps.rows) {
+        const id = 'AN27TM-' + randomCode(8);
+        await c.query(
+          `insert into teams (id, captain_user_id, name, qr_code) values ($1, $2, $3, $4)
+           on conflict (captain_user_id) do nothing`,
+          [id, cap.user_id, (cap.full_name || 'Team').slice(0, 50) + '’s team', crypto.randomBytes(18).toString('base64url')]);
+        const t = await c.query('select id from teams where captain_user_id = $1', [cap.user_id]);
+        const teamId = t.rows[0].id;
+        await c.query(
+          `insert into team_people (team_id, email, user_id, role, status, responded_at)
+           values ($1, $2, $3, 'captain', 'accepted', now()) on conflict (team_id, email) do nothing`,
+          [teamId, cap.email, cap.user_id]);
+        await c.query(`update orders set team_id = $1 where user_id = $2 and status = 'paid'`, [teamId, cap.user_id]);
+        // requests made under the old per-order model
+        const old = await c.query(
+          `select m.email, m.user_id, m.status, m.invited_at, m.responded_at
+             from team_members m join orders o on o.id = m.order_id
+            where o.user_id = $1 and m.status in ('invited', 'accepted')`, [cap.user_id]);
+        for (const m of old.rows) {
+          await c.query(
+            `insert into team_people (team_id, email, user_id, role, status, invited_at, responded_at)
+             values ($1, $2, $3, 'member', $4, $5, $6) on conflict (team_id, email) do nothing`,
+            [teamId, m.email, m.user_id, m.status, m.invited_at, m.responded_at]);
+        }
+      }
+    }
+  }
+];
+
+async function runMigrations(client) {
+  await client.query(`insert into app_settings (key, value) values ('schema_version', '1') on conflict (key) do nothing`);
+  const cur = Number((await client.query(`select value from app_settings where key = 'schema_version'`)).rows[0].value);
+  for (const m of MIGRATIONS) {
+    if (m.version <= cur) continue;
+    await client.query('BEGIN');
+    try {
+      await m.run(client);
+      await client.query(`update app_settings set value = $1 where key = 'schema_version'`, [String(m.version)]);
+      await client.query('COMMIT');
+      console.log(`[db] migration ${m.version} done: ${m.name}`);
+    } catch (err) {
+      await client.query('ROLLBACK');
+      throw err;
+    }
+  }
+}
+
+module.exports = { runMigrations };

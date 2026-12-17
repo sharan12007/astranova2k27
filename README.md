@@ -33,7 +33,7 @@ Payments use **PayU Hosted Checkout** only. Every REGISTER button on the site op
 
 ## PayU passes and QR tickets (test mode)
 
-Flow: **Sign in with Google → save profile (name, college, phone) → `passes.html` → pick a pass → PayU test page → back to `ticket.html` with a QR code.**
+Flow: **Sign in with Google → save profile (name, college, phone) → `passes.html` → pick a pass → PayU test page → back to `team.html` with the team QR.**
 
 ### Railway setup (once)
 
@@ -46,7 +46,7 @@ Flow: **Sign in with Google → save profile (name, college, phone) → `passes.
    - `FRONTEND_URL` = the website, e.g. `https://astranova2k27.com`
    - `ALLOWED_ORIGINS` = every website address that calls the API, e.g.
      `https://astranova2k27.com,https://www.astranova2k27.com,https://astranova2k27-production.up.railway.app,http://localhost:5173`
-   - `SCANNER_KEY` = a long random password (only for the scanner, later)
+   - `ADMIN_EMAILS` = your Google email(s), comma separated, for `admin.html`
 3. Redeploy. The log should show `[db] tables ready` and `[startup] PayU mode: test`.
    The tables are created by the backend itself from `backend/src/db/schema.sql`. You can also paste that file into
    Railway → Postgres → **Data → Query** and run it; it is safe to run again.
@@ -54,54 +54,70 @@ Flow: **Sign in with Google → save profile (name, college, phone) → `passes.
 Never put the key or salt in a file, in the frontend, or in a chat. To go live: set the **production** key, salt and
 `PAYU_ENV=production` together, and change the prices in the `pass_types` table.
 
+### How teams work
+
+1. A player signs in with Google, saves the profile and **pays for a pass** → a **team** is created with **one team QR**.
+2. The captain adds up to **3 friends by Google email**. They accept on `passes.html` after signing in, then see the same team QR.
+3. Buying **another pass** adds it to the **same team and QR**; its events unlock in the team planner.
+4. **Team planner** (`team.html`): for each event the captain ticks who plays, within the event's size
+   (one entry per team per event; Competitive Programming: one solo entry per member).
+5. Everything **locks at `planner_lock_at`** (default 7 Jan 2027, 11:59 PM IST; change it on `admin.html`).
+   Events a team left empty then get the whole team, cut to the size limit.
+6. A person may be in several teams (e.g. captain of one, member of another) and sees only the teams they belong to.
+
+### Event day (staff)
+
+| Page | Who | What |
+|---|---|---|
+| `scanner.html` | volunteers, coordinators | Pick **Gate · Day 1/2** or **event · round**, scan the team QR (or search the team) |
+| `results.html` | coordinators | Mark entries **qualified / not qualified / disqualified**, then **publish** |
+| `admin.html` | admins (`ADMIN_EMAILS`) | Staff list, lock time, team report, CSV team lists |
+
+- **Gate:** one check-in per person per day; a second scan shows "entered at …".
+- **Event desk:** one check-in per entry per round. Round 2+ only for entries qualified in the round before;
+  disqualified entries are blocked. Coordinators can undo a check-in.
+- Online rounds (Hackathon Round 1) have no check-in: the coordinator qualifies teams on `results.html`.
+
 ### Tables
 
 | Table | What it holds |
 |---|---|
-| `pass_types` | The 4 passes: `tech`, `non-tech`, `hackathon`, `flagship`, with price (rupees). Starts at ₹1.00 for testing |
-| `events` | Every event and its category |
-| `pass_events` | Which events each pass covers (FLAGSHIP starts as every event — edit if needed) |
-| `participants` | Copy of the player's profile (Google user id, Gmail, name, college, phone) |
-| `orders` | One person buying one pass: amount, status `pending` / `paid` / `failed`, latest PayU `txnid` |
-| `payment_attempts` | Every try to pay (a retry gets a new `txnid`) |
-| `tickets` | One for the captain and one for each team member who accepted: ticket id, secret QR code, holder details, pass, role |
-| `team_members` | Team requests: Google email, status `invited` / `accepted` / `declined` / `removed` |
-| `event_access` (view) | Gmail → events allowed, from valid tickets |
+| `pass_types`, `pass_events` | The passes (Flagship is hidden until decided) and which events each covers |
+| `events`, `event_rounds` | Event sizes (`min_size`, `max_size`, `max_entries`, `capacity`) and rounds (times, `max_qualifiers`, `online`) |
+| `participants` | Copy of each player's profile |
+| `orders`, `payment_attempts` | Each pass payment (linked to a team) and every PayU try |
+| `teams`, `team_people` | Team, its QR secret, captain and members (invited / accepted / declined / removed) |
+| `entries`, `entry_members` | Who plays which event for each team |
+| `entry_rounds` | Check-in time and result for each entry and round |
+| `gate_checkins` | Gate entry per person per day |
+| `staff`, `audit_log` | Staff roles and every staff action |
+| `event_access` (view) | Email → events they play (for the CTF site) |
+
+Event sizes and rounds came from the ASTRANOVA 2K27 event workflow documents (migration 2 in
+`backend/src/db/migrations.js`). After that, change them directly in the tables.
 
 Who may enter the CTF (for the CTF site later):
 ```sql
-select email, full_name, college from event_access where event_id = 'capture-the-flag' order by email;
--- one person:
+select email, full_name, team_name from event_access where event_id = 'capture-the-flag' order by email;
 select exists (select 1 from event_access where email = lower('someone@gmail.com') and event_id = 'capture-the-flag');
 ```
 
-### Teams (up to 4 people, one payment)
-
-1. The captain pays for a pass, then opens the ticket and adds up to 3 friends by their **Google email**.
-2. The friend signs in with that Google account. The request shows on `passes.html` → **ACCEPT** or **DECLINE**.
-3. On accept the friend gets their **own ticket and QR** (no payment) and appears in `event_access`.
-4. The captain can cancel a waiting request or remove a member; the removed member's QR stops working.
-   A person can hold only one ticket per pass (their own or through one team).
-
-### PayU API routes
+### API routes
 
 | Route | What it does |
 |---|---|
-| `GET /api/passes` | The 4 passes, prices and events (public) |
-| `POST /api/orders` | `{ pass_id }` → `{ order_id, amount }` (Google sign-in token, saved profile) |
-| `POST /api/payu/initiate` | `{ order_id }` → `{ action, params }`; the page posts these to PayU as a form |
-| `POST /api/payu/success`, `/api/payu/failure` | PayU's surl / furl (called by PayU through the browser) |
-| `GET /api/payu/verify/:order_id` | Asks PayU's Verify Payment API; settles a stuck order |
-| `GET /api/me/orders` | My orders |
-| `GET /api/me/tickets` | My valid tickets (captain or team member) |
-| `GET /api/me/invites` | Team requests waiting for me |
-| `POST /api/teams/:order_id/invite` | `{ email }` captain sends a request |
-| `POST /api/teams/:order_id/remove` | `{ email }` captain cancels a request or removes a member |
-| `POST /api/teams/:order_id/accept` / `decline` | The invited person answers |
-| `GET /api/tickets/:order_id` | My ticket for that order with its QR (PNG data URL) and the team list |
-| `GET /api/scan/:code` | For the scanner later: header `X-Scanner-Key`; `:code` is what the QR holds |
-
-The QR holds only `ASTRANOVA27:<random code>`. The scanner sends it to `/api/scan/…` to see who it belongs to.
+| `GET /api/passes` | Passes on sale (public) |
+| `POST /api/orders` · `GET /api/orders/:id` | Start a pass order · its status and team after PayU |
+| `POST /api/payu/initiate` · `GET /api/payu/verify/:order_id` | PayU form fields · ask PayU's Verify API |
+| `POST /api/payu/success`, `/failure` | PayU surl / furl (through the browser) |
+| `GET /api/me/teams`, `/api/me/invites` | My teams · requests waiting for me |
+| `GET /api/teams/:id` · `PATCH` | Team page (QR, people, passes, events, entries) · rename |
+| `POST /api/teams/:id/invite`, `remove`, `accept`, `decline` | Requests |
+| `PUT /api/teams/:id/plan` | `{ event_id, entries: [[email…]] }` captain sets who plays |
+| `GET /api/staff/me`, `/api/staff/search?q=` | Staff role and events · find a team |
+| `POST /api/scan/lookup`, `gate`, `event`, `undo-event`, `undo-gate` | Scanner |
+| `GET/POST /api/results/:event/:round` · `…/publish` | Results |
+| `/api/admin/*` | Overview, staff, settings, teams, `export.csv` |
 
 ### PayU troubleshooting
 

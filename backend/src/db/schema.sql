@@ -117,19 +117,6 @@ create table if not exists team_members (
 );
 create index if not exists team_members_email_idx on team_members (email);
 
--- 8. Who may enter which event (for the CTF site and other checks later).
---    Example: select 1 from event_access where email = lower('a@gmail.com') and event_id = 'capture-the-flag';
-create or replace view event_access as
-select lower(t.email) as email,
-       t.full_name,
-       t.college,
-       t.pass_id,
-       pe.event_id,
-       t.id as ticket_id
-from tickets t
-join pass_events pe on pe.pass_id = t.pass_id
-where t.status = 'valid';
-
 -- ------------------------------------------------------------------
 -- Starting data. Added only once; your later edits are kept.
 -- ------------------------------------------------------------------
@@ -163,24 +150,131 @@ insert into events (id, title, category) values
   ('hackathon',               'HACKATHON',               'hackathon')
 on conflict (id) do nothing;
 
--- Each pass gets its starting list only if it has no events yet.
-insert into pass_events (pass_id, event_id)
-select 'tech', id from events where category = 'tech'
-  and not exists (select 1 from pass_events where pass_id = 'tech')
-on conflict do nothing;
+-- Which events each pass covers, team sizes and rounds are set by the
+-- versioned migrations in db/migrations.js (each runs once).
 
-insert into pass_events (pass_id, event_id)
-select 'non-tech', id from events where category = 'non-tech'
-  and not exists (select 1 from pass_events where pass_id = 'non-tech')
-on conflict do nothing;
+-- ==================================================================
+-- VERSION 2: team-centred model
+--   A team = one captain (who pays) + up to 3 members, ONE team QR.
+--   Every pass the captain buys joins the same team.
+--   For each event, the team enters ONE entry (Competitive Programming:
+--   one solo entry per member) sized to the event's limits.
+--   Rounds, check-ins, results and staff roles live here too.
+-- ==================================================================
+create table if not exists app_settings (
+  key    text primary key,
+  value  text not null
+);
 
-insert into pass_events (pass_id, event_id)
-select 'hackathon', id from events where category = 'hackathon'
-  and not exists (select 1 from pass_events where pass_id = 'hackathon')
-on conflict do nothing;
+alter table events add column if not exists min_size    int not null default 1;
+alter table events add column if not exists max_size    int not null default 4;
+alter table events add column if not exists max_entries int not null default 1;   -- entries per team for this event
+alter table events add column if not exists capacity    int;                      -- max teams in the event (null = no limit)
+alter table events add column if not exists sort_order  int not null default 0;
 
--- FLAGSHIP starts as "every event". Change it in pass_events if your plan differs.
-insert into pass_events (pass_id, event_id)
-select 'flagship', id from events
-  where not exists (select 1 from pass_events where pass_id = 'flagship')
-on conflict do nothing;
+create table if not exists event_rounds (
+  event_id        text not null references events (id) on delete cascade,
+  round_no        int  not null check (round_no between 1 and 9),
+  name            text not null,
+  starts_at       timestamptz,
+  ends_at         timestamptz,
+  max_qualifiers  int,                     -- how many may go on to the next round (null = last round / no limit)
+  online          boolean not null default false,  -- no QR check-in (e.g. Hackathon Round 1)
+  published_at    timestamptz,             -- results visible to teams once published
+  primary key (event_id, round_no)
+);
+
+create table if not exists teams (
+  id                text primary key,                 -- e.g. AN27TM-4M8QZ2KD
+  captain_user_id   uuid not null unique,             -- one team per captain
+  name              text not null,
+  qr_code           text not null unique,             -- secret inside the team QR
+  defaults_applied  boolean not null default false,
+  created_at        timestamptz not null default now()
+);
+
+alter table orders add column if not exists team_id text references teams (id);
+create index if not exists orders_team_idx on orders (team_id);
+
+create table if not exists team_people (
+  team_id       text not null references teams (id) on delete cascade,
+  email         text not null,                        -- lower-case Google email
+  user_id       uuid,
+  role          text not null check (role in ('captain', 'member')),
+  status        text not null check (status in ('invited', 'accepted', 'declined', 'removed')),
+  invited_at    timestamptz not null default now(),
+  responded_at  timestamptz,
+  primary key (team_id, email)
+);
+create index if not exists team_people_email_idx on team_people (email);
+create index if not exists team_people_user_idx on team_people (user_id);
+
+create table if not exists entries (
+  id          text primary key,                       -- e.g. AN27E-XXXXXXXXXX
+  team_id     text not null references teams (id) on delete cascade,
+  event_id    text not null references events (id),
+  label       text not null,                          -- A, B, C, D
+  created_at  timestamptz not null default now(),
+  unique (team_id, event_id, label)
+);
+
+create table if not exists entry_members (
+  entry_id  text not null references entries (id) on delete cascade,
+  team_id   text not null,
+  event_id  text not null,
+  email     text not null,
+  primary key (entry_id, email),
+  unique (team_id, event_id, email)                   -- a person plays an event once per team
+);
+
+create table if not exists entry_rounds (
+  entry_id        text not null references entries (id) on delete cascade,
+  round_no        int  not null,
+  checked_in_at   timestamptz,
+  checked_in_by   text,
+  result          text check (result in ('qualified', 'not_qualified', 'disqualified')),
+  result_by       text,
+  result_at       timestamptz,
+  primary key (entry_id, round_no)                    -- a round is played once
+);
+
+create table if not exists gate_checkins (
+  email          text not null,
+  day            text not null check (day in ('day1', 'day2')),
+  team_id        text not null,
+  checked_in_at  timestamptz not null default now(),
+  checked_in_by  text not null,
+  primary key (email, day)                            -- a person enters once per day
+);
+
+create table if not exists staff (
+  email       text primary key,
+  role        text not null check (role in ('admin', 'coordinator', 'volunteer')),
+  events      text[] not null default '{}',           -- event ids and/or 'gate'
+  added_by    text,
+  created_at  timestamptz not null default now()
+);
+
+create table if not exists audit_log (
+  id         bigserial primary key,
+  at         timestamptz not null default now(),
+  actor      text not null,
+  action     text not null,
+  details    jsonb not null default '{}'
+);
+
+-- Who may play which event (for the CTF site and other checks).
+-- Example: select 1 from event_access where email = lower('a@gmail.com') and event_id = 'capture-the-flag';
+drop view if exists event_access;
+create view event_access as
+select em.email,
+       p.full_name,
+       p.college,
+       t.id   as team_id,
+       t.name as team_name,
+       em.event_id,
+       em.entry_id
+from entry_members em
+join teams t on t.id = em.team_id
+join team_people tp on tp.team_id = t.id and tp.email = em.email and tp.status = 'accepted'
+left join participants p on p.user_id = tp.user_id;

@@ -7,6 +7,7 @@ const fs = require('fs');
 const path = require('path');
 const env = require('../config/env');
 const { HttpError } = require('../utils/errors');
+const { runMigrations } = require('./migrations');
 
 const SCHEMA_LOCK_ID = 27270108; // any fixed number: stops two servers creating tables at once
 
@@ -45,6 +46,7 @@ function ensureSchema() {
       try {
         await client.query('select pg_advisory_lock($1)', [SCHEMA_LOCK_ID]);
         await client.query(sql);
+        await runMigrations(client);
       } finally {
         try { await client.query('select pg_advisory_unlock($1)', [SCHEMA_LOCK_ID]); } catch (e) { /* connection gone */ }
         client.release();

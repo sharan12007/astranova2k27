@@ -13,9 +13,12 @@ function randomCode(length) {
 module.exports = {
   newOrderId: () => 'AN27-' + randomCode(10),        // 15 chars
   newTxnid: () => 'AN27' + randomCode(14),           // 18 chars, letters and digits only (PayU max 25)
-  newTicketId: () => 'AN27T-' + randomCode(8),       // printed on the ticket
-  newTicketCode: () => crypto.randomBytes(18).toString('base64url'), // 24-char secret inside the QR
+  newTeamId: () => 'AN27TM-' + randomCode(8),       // printed on the team page
+  newEntryId: () => 'AN27E-' + randomCode(10),
+  newQrCode: () => crypto.randomBytes(18).toString('base64url'),  // 24-char secret inside the team QR
   ORDER_ID_RE: /^AN27-[A-Z2-9]{10}$/,
+  TEAM_ID_RE: /^AN27TM-[A-Z2-9]{8}$/,
+  ENTRY_ID_RE: /^AN27E-[A-Z2-9]{10}$/,
   TXNID_RE: /^[A-Za-z0-9_-]{1,25}$/,
-  TICKET_CODE_RE: /^[A-Za-z0-9_-]{24}$/
+  QR_CODE_RE: /^[A-Za-z0-9_-]{24}$/
 };
