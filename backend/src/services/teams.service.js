@@ -175,6 +175,49 @@ async function rename(teamId, user, name) {
   });
 }
 
+
+// Checks the size rules and writes a team's entries for one event (replacing old ones).
+// Used by the captain's planner and by the event desk. Returns the new entry ids.
+async function writeEntries(c, teamId, ev, entries) {
+  const eventId = ev.id;
+  const people = await c.query(
+    `select email from team_people where team_id = $1 and status = 'accepted'`, [teamId]);
+  const allowed = new Set(people.rows.map(r => r.email));
+  const list = entries.map(e => [...new Set(e.map(x => String(x).trim().toLowerCase()))]).filter(e => e.length);
+  if (list.length > ev.max_entries) {
+    throw new HttpError(400, `${ev.title}: a team may send at most ${ev.max_entries} entr${ev.max_entries === 1 ? 'y' : 'ies'}`);
+  }
+  const seen = new Set();
+  for (const e of list) {
+    if (e.length < ev.min_size || e.length > ev.max_size) {
+      throw new HttpError(400, `${ev.title}: each entry needs ${ev.min_size === ev.max_size ? ev.min_size : ev.min_size + ' to ' + ev.max_size} player${ev.max_size === 1 ? '' : 's'}`);
+    }
+    for (const email of e) {
+      if (!allowed.has(email)) throw new HttpError(400, `${email} is not an accepted member of this team`);
+      if (seen.has(email)) throw new HttpError(400, `${email} can play ${ev.title} only once`);
+      seen.add(email);
+    }
+  }
+  if (list.length && ev.capacity) {
+    await c.query('select id from events where id = $1 for update', [eventId]);
+    const n = (await c.query(
+      `select count(distinct team_id)::int as n from entries where event_id = $1 and team_id <> $2`, [eventId, teamId])).rows[0].n;
+    if (n >= ev.capacity) throw new HttpError(409, `${ev.title} is full (${ev.capacity} teams)`);
+  }
+  await c.query('delete from entries where team_id = $1 and event_id = $2', [teamId, eventId]);
+  const made = [];
+  for (let i = 0; i < list.length; i++) {
+    const id = ids.newEntryId();
+    made.push(id);
+    await c.query('insert into entries (id, team_id, event_id, label) values ($1, $2, $3, $4)', [id, teamId, eventId, LABELS[i]]);
+    for (const email of list[i]) {
+      await c.query('insert into entry_members (entry_id, team_id, event_id, email) values ($1, $2, $3, $4)', [id, teamId, eventId, email]);
+    }
+  }
+  return made;
+}
+
+
 /* ---------------- planner ---------------- */
 async function eventConfig(eventId, c) {
   const run = c || db;
@@ -196,38 +239,7 @@ async function savePlan(teamId, user, eventId, entries) {
         where e.team_id = $1 and e.event_id = $2 and er.checked_in_at is not null limit 1`, [teamId, eventId]);
     if (played.rows.length) throw new HttpError(409, 'this event has already started for your team; the line-up is locked');
 
-    const people = await c.query(
-      `select email from team_people where team_id = $1 and status = 'accepted'`, [teamId]);
-    const allowed = new Set(people.rows.map(r => r.email));
-    const list = entries.map(e => [...new Set(e.map(x => String(x).trim().toLowerCase()))]).filter(e => e.length);
-    if (list.length > ev.max_entries) {
-      throw new HttpError(400, `${ev.title}: a team may send at most ${ev.max_entries} entr${ev.max_entries === 1 ? 'y' : 'ies'}`);
-    }
-    const seen = new Set();
-    for (const e of list) {
-      if (e.length < ev.min_size || e.length > ev.max_size) {
-        throw new HttpError(400, `${ev.title}: each entry needs ${ev.min_size === ev.max_size ? ev.min_size : ev.min_size + ' to ' + ev.max_size} player${ev.max_size === 1 ? '' : 's'}`);
-      }
-      for (const email of e) {
-        if (!allowed.has(email)) throw new HttpError(400, `${email} is not an accepted member of this team`);
-        if (seen.has(email)) throw new HttpError(400, `${email} can play ${ev.title} only once`);
-        seen.add(email);
-      }
-    }
-    if (list.length && ev.capacity) {
-      await c.query('select id from events where id = $1 for update', [eventId]);
-      const n = (await c.query(
-        `select count(distinct team_id)::int as n from entries where event_id = $1 and team_id <> $2`, [eventId, teamId])).rows[0].n;
-      if (n >= ev.capacity) throw new HttpError(409, `${ev.title} is full (${ev.capacity} teams)`);
-    }
-    await c.query('delete from entries where team_id = $1 and event_id = $2', [teamId, eventId]);
-    for (let i = 0; i < list.length; i++) {
-      const id = ids.newEntryId();
-      await c.query('insert into entries (id, team_id, event_id, label) values ($1, $2, $3, $4)', [id, teamId, eventId, LABELS[i]]);
-      for (const email of list[i]) {
-        await c.query('insert into entry_members (entry_id, team_id, event_id, email) values ($1, $2, $3, $4)', [id, teamId, eventId, email]);
-      }
-    }
+    await writeEntries(c, teamId, ev, entries);
   });
 }
 
@@ -374,5 +386,5 @@ async function teamView(teamId, viewer) {
 module.exports = {
   TEAM_MAX, lockAt, isLocked, membership, requireMember, myTeams, ownTeamId, listInvites,
   teamPassIds, teamEventIds, invite, accept, decline, removePerson, rename, savePlan,
-  applyDefaultsIfLocked, teamView, eventConfig
+  applyDefaultsIfLocked, teamView, eventConfig, writeEntries
 };

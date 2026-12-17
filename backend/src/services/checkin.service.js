@@ -114,7 +114,19 @@ async function lookup(staffCtx, body) {
     `select email from gate_checkins where day = $1 and team_id is not null and email = any($2)`,
     [gateDay, people.map(p => p.email)])).rows.map(r => r.email)) : null;
   const list = inPasses ? await entriesFor(team.id, round.event_id) : [];
+  // Has the pass but nobody was planned for this event: the desk can make the entry now.
+  let create = null;
+  if (inPasses && !list.length) {
+    const ev = await teams.eventConfig(round.event_id);
+    create = {
+      allowed: round.round_no === 1 && !round.online,
+      reason: round.round_no === 1 ? (round.online ? 'Online round' : null) : 'This team did not play Round 1',
+      min_size: ev.min_size, max_size: ev.max_size, max_entries: ev.max_entries, solo: ev.max_size === 1,
+      people: people.map(p => ({ email: p.email, name: p.full_name || p.email, at_gate: entered ? entered.has(p.email) : null }))
+    };
+  }
   return {
+    create,
     ...base,
     event: { id: round.event_id, title: round.event_title },
     round: { round_no: round.round_no, name: round.name, online: round.online },
@@ -171,6 +183,30 @@ async function eventCheckIn(staffCtx, body) {
        on conflict (entry_id, round_no) do update set checked_in_at = now(), checked_in_by = excluded.checked_in_by
         where entry_rounds.checked_in_at is null`, [body.entry_id, round.round_no, staffCtx.user.email]);
     return { ok: true, entry_id: body.entry_id, round_no: round.round_no };
+  });
+}
+
+// The team has the pass but no entry for this event: the desk ticks who plays,
+// the entry is made with the usual size rules and checked in to Round 1 at once.
+async function createEntryAndCheckIn(staffCtx, body) {
+  const team = await findTeam(body);
+  const round = await getRound(body.event_id, Number(body.round_no));
+  if (round.round_no !== 1 || round.online) throw new HttpError(409, 'a new entry can only start at Round 1');
+  if (!(await teams.teamEventIds(team.id)).has(round.event_id)) throw new HttpError(409, 'NOT IN THIS TEAM’S PASSES');
+  const emails = [...new Set((Array.isArray(body.emails) ? body.emails : []).map(e => String(e).trim().toLowerCase()))];
+  if (!emails.length) throw new HttpError(400, 'tick who is playing');
+  return db.tx(async c => {
+    await c.query('select id from teams where id = $1 for update', [team.id]);
+    const has = await c.query('select 1 from entries where team_id = $1 and event_id = $2 limit 1', [team.id, round.event_id]);
+    if (has.rows.length) throw new HttpError(409, 'this team already has an entry for this event; scan the QR again');
+    const ev = await teams.eventConfig(round.event_id, c);
+    const made = await teams.writeEntries(c, team.id, ev, ev.max_size === 1 ? emails.map(e => [e]) : [emails]);
+    for (const id of made) {
+      await c.query(
+        `insert into entry_rounds (entry_id, round_no, checked_in_at, checked_in_by) values ($1, 1, now(), $2)`,
+        [id, staffCtx.user.email]);
+    }
+    return { ok: true, entries: made, round_no: 1 };
   });
 }
 
@@ -261,6 +297,6 @@ async function searchTeams(q) {
 }
 
 module.exports = {
-  DAYS, findTeam, lookup, gateCheckIn, eventCheckIn, undoEventCheckIn, undoGate, entryEvent,
+  DAYS, findTeam, lookup, gateCheckIn, eventCheckIn, createEntryAndCheckIn, undoEventCheckIn, undoGate, entryEvent,
   resultsList, setResult, publish, searchTeams
 };

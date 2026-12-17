@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&family=Chakra+Petch:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/app.css?v=20261218c">
+<link rel="stylesheet" href="css/app.css?v=20261218d">
 <style>
 main{max-width:640px}
 .cam{position:relative;background:#000;border:3px solid var(--line);aspect-ratio:1/1;overflow:hidden;margin:0 0 14px}
@@ -90,10 +90,10 @@ main{max-width:640px}
 </main>
 
 <script src="js/vendor/supabase-2.120.0.js"></script>
-<script src="js/config.js?v=20261218c"></script>
-<script src="js/auth.js?v=20261218c"></script>
-<script src="js/astra-api.js?v=20261218c"></script>
-<script src="js/astra-ui.js?v=20261218c"></script>
+<script src="js/config.js?v=20261218d"></script>
+<script src="js/auth.js?v=20261218d"></script>
+<script src="js/astra-api.js?v=20261218d"></script>
+<script src="js/astra-ui.js?v=20261218d"></script>
 <script>
 (function () {
   'use strict';
@@ -239,7 +239,33 @@ main{max-width:640px}
     // event desk
     let html = header(d) + `<p class="section-title">${esc(d.event.title)} · ${esc(d.round.name)}</p>`;
     if (!d.in_passes) { buzz(false); $('result').innerHTML = html + '<div class="big-status bad">✗ NOT IN THIS TEAM’S PASSES</div>'; return; }
-    if (!d.entries.length) { buzz(false); $('result').innerHTML = html + '<div class="big-status bad">✗ THIS TEAM HAS NO ENTRY FOR THIS EVENT</div>'; return; }
+    if (!d.entries.length) {
+      const cr = d.create;
+      if (!cr || !cr.allowed) { buzz(false); $('result').innerHTML = html + `<div class="big-status bad">✗ NO ENTRY FOR THIS EVENT${cr && cr.reason ? ' · ' + esc(upper(cr.reason)) : ''}</div>`; return; }
+      // Team has the pass but nobody was planned: tick who is playing now.
+      const rule = cr.solo ? 'SOLO EVENT · EACH TICKED PERSON PLAYS ALONE (UP TO ' + cr.max_entries + ')'
+        : 'TICK ' + (cr.min_size === cr.max_size ? cr.min_size : cr.min_size + ' TO ' + cr.max_size) + ' PLAYERS';
+      const pre = cr.solo ? cr.max_entries : cr.max_size;
+      buzz(true);
+      $('result').innerHTML = html + `
+        <div class="big-status warn">NO LINE-UP PLANNED YET · ${rule}</div>
+        <div class="who">${cr.people.map((p, i) => `<label><input type="checkbox" value="${esc(p.email)}"${i < pre ? ' checked' : ''}> ${esc(p.name)}<small>${p.at_gate === false ? 'NOT AT GATE' : ''}</small></label>`).join('')}</div>
+        <button class="pbtn mint wide" type="button" id="btnCreate">✓ CHECK IN TICKED PLAYERS</button>
+        <p class="msg" id="resMsg" hidden></p>`;
+      $('btnCreate').onclick = async () => {
+        const emails = [...document.querySelectorAll('.who input:checked')].map(x => x.value);
+        const n = emails.length;
+        if (!n) return msg($('resMsg'), 'TICK WHO IS PLAYING', 'err');
+        if (cr.solo ? n > cr.max_entries : (n < cr.min_size || n > cr.max_size)) return msg($('resMsg'), rule, 'err');
+        $('btnCreate').disabled = true;
+        const m = modeValue();
+        const r = await Api.call('/api/scan/create-entry', { method: 'POST', body: { ...current, event_id: m.event_id, round_no: m.round_no, emails } });
+        if (!r.ok) { buzz(false); $('btnCreate').disabled = false; return msg($('resMsg'), upper(r.data.error), 'err'); }
+        buzz(true);
+        await lookup(current);
+      };
+      return;
+    }
     buzz(d.entries.some(e => e.eligible));
     html += d.entries.map(e => `
       <div class="entry ${e.eligible ? 'ok' : 'bad'}">

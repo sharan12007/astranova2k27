@@ -7,6 +7,7 @@
    POST /api/scan/lookup     { code|team_id, mode:'gate', day }  or  { code|team_id, mode:'event', event_id, round_no }
    POST /api/scan/gate       { code|team_id, day, emails:[…] }
    POST /api/scan/event      { code|team_id, event_id, round_no, entry_id }
+   POST /api/scan/create-entry { code|team_id, event_id, round_no:1, emails:[…] }  team has the pass but no entry yet
    POST /api/scan/undo-event { entry_id, round_no }     coordinator
    POST /api/scan/undo-gate  { email, day }             coordinator or admin
    GET  /api/results/:event_id/:round_no                coordinator
@@ -102,6 +103,14 @@ const event = wrap(async (req, res) => {
   res.json(out);
 });
 
+const createEntry = wrap(async (req, res) => {
+  const body = { ...scanBody(req), mode: 'event' };
+  const ctx = await guard(req, body);
+  const out = await checkin.createEntryAndCheckIn(ctx, body);
+  await staffSvc.audit(ctx.user.email, 'event.create_entry', { ...out, event_id: body.event_id, team: body.team_id || 'qr' });
+  res.json(out);
+});
+
 const undoEvent = wrap(async (req, res) => {
   const ctx = await staffSvc.requireStaff(req);
   const b = req.body || {};
@@ -159,4 +168,4 @@ const publish = wrap(async (req, res) => {
   res.json(await checkin.resultsList(eventId, roundNo));
 });
 
-module.exports = { me, search, lookup, gate, event, undoEvent, undoGate, results, setResult, publish };
+module.exports = { me, search, lookup, gate, event, createEntry, undoEvent, undoGate, results, setResult, publish };

@@ -36,6 +36,7 @@ router.get('/staff/search', staff.search);
 router.post('/scan/lookup', staff.lookup);
 router.post('/scan/gate', staff.gate);
 router.post('/scan/event', staff.event);
+router.post('/scan/create-entry', staff.createEntry);
 router.post('/scan/undo-event', staff.undoEvent);
 router.post('/scan/undo-gate', staff.undoGate);
 router.get('/results/:event_id/:round_no', staff.results);

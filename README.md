@@ -75,6 +75,8 @@ Never put the key or salt in a file, in the frontend, or in a chat. To go live: 
 | `admin.html` | admins (`ADMIN_EMAILS`) | Dashboard (read only) and staff access: who scans, who approves results; CSV team lists |
 
 - **Gate:** one check-in per person per day; a second scan shows "entered at …".
+- **Event desk:** if a team has the pass but nobody was planned for that event, the scanner lists the team and the
+  volunteer ticks who is playing (size rules apply); the entry is made and checked in to Round 1 at once.
 - **Event desk:** one check-in per entry per round. Round 2+ only for entries qualified in the round before;
   disqualified entries are blocked. Coordinators can undo a check-in.
 - Online rounds (Hackathon Round 1) have no check-in: the coordinator qualifies teams on `results.html`.
