@@ -113,6 +113,70 @@ const MIGRATIONS = [
         }
       }
     }
+  },
+  {
+    version: 4,
+    name: 'final event list from the website (17 events): titles, sizes, rounds, passes',
+    async run(c) {
+      // [id, category, title, min, max, max_entries, capacity, rounds:[name, start, end, max_qualifiers, online]]
+      const FINAL = [
+        ['hackathon', 'hackathon', 'HACKATHON', 1, 4, 1, null, [['ROUND 1 · ONLINE', '2027-01-03T09:00:00+05:30', '2027-01-03T21:00:00+05:30', 10, true], ['ROUND 2 · OFFLINE FINAL', T('09', '09:00'), T('09', '17:30'), null]]],
+        ['paper-presentation', 'tech', 'PAPER PRESENTATION', 1, 4, 1, null, [['PRESENTATION', T('08', '10:00'), null, null]]],
+        ['competitive-programming', 'tech', 'COMPETITIVE PROGRAMMING', 1, 1, 4, null, [['ROUND 1', T('08', '10:00'), T('08', '11:15'), 20], ['ROUND 2 · FINAL', T('09', '10:00'), T('09', '11:15'), null]]],
+        ['craziest-website-wins', 'tech', 'CRAZIEST WEBSITE WINS', 2, 3, 1, null, [['ROUND 1 · CHAOS BUILD', T('08', '10:00'), T('08', '10:55'), 8], ['ROUND 2 · FINAL TWIST', T('08', '11:05'), T('08', '12:05'), null]]],
+        ['imposter-the-code', 'tech', 'IMPOSTER: CODE', 4, 4, 1, null, [['GAME', T('09', '11:40'), T('09', '15:05'), null]]],
+        ['syntax-speedway', 'tech', 'SYNTAX SPEEDWAY', 2, 4, 1, null, [['QUALIFYING LAP', T('08', '12:35'), T('08', '14:05'), 10], ['GRAND FINAL LAP', T('08', '14:15'), T('08', '15:45'), null]]],
+        ['bomb-diffuse', 'tech', 'BOMB DIFFUSE', 3, 3, 1, null, [['ROUND 1', T('08', '14:15'), T('08', '14:54'), 10], ['ROUND 2', T('08', '15:05'), T('08', '15:45'), null]]],
+        ['workshop', 'tech', 'WORKSHOP', 1, 4, 1, null, [['WORKSHOP', T('09', '14:30'), T('09', '16:00'), null]]],
+        ['capture-the-flag', 'tech', 'CAPTURE THE FLAG', 2, 3, 1, null, [['ROUND 1', T('09', '10:00'), T('09', '11:30'), 10], ['ROUND 2', T('09', '11:40'), T('09', '13:10'), null]]],
+        ['comic-codex', 'tech', 'COMIC CODE', 3, 3, 1, null, [['CHAPTERS', T('09', '14:15'), T('09', '15:45'), null]]],
+        ['anime-quiz', 'non-tech', 'ANIME QUIZ', 3, 3, 1, null, [['ROUND 1 · OPENING ARC', T('08', '10:00'), T('08', '10:35'), 8], ['ROUND 2 · CHARACTER REVEAL', T('08', '10:50'), T('08', '11:20'), null]]],
+        ['carrom-challenge', 'non-tech', 'CARROM', 1, 2, 1, 32, [['ROUND 1', T('08', '10:00'), T('08', '10:30'), 16], ['ROUND 2', T('08', '10:30'), T('08', '11:00'), 8], ['QUARTER-FINALS', T('08', '11:00'), T('08', '11:20'), 4], ['SEMI-FINALS', T('08', '11:20'), T('08', '11:40'), 2], ['FINAL', T('08', '11:40'), T('08', '12:00'), null]]],
+        ['rubber-band-mission', 'non-tech', 'SYNC AND CONQUER', 3, 3, 1, null, [['ROUND 1 · RUBBER BAND PYRAMID', T('08', '11:45'), T('08', '12:25'), 8], ['ROUND 2 · STRAW BALL RELAY', T('08', '12:35'), T('08', '13:15'), null]]],
+        ['ipl-auction', 'non-tech', 'IPL AUCTION', 3, 3, 1, null, [['ROUND 1 · QUIZ', T('08', '13:30'), T('08', '14:00'), 20], ['ROUND 2 · LIVE AUCTION', T('08', '14:05'), T('08', '15:05'), 20], ['ROUND 3 · MATCH DAY', T('08', '15:15'), T('08', '15:45'), null]]],
+        ['escape-room', 'non-tech', 'ESCAPE ROOM', 3, 4, 1, 24, [['SESSION', T('09', '09:00'), null, null]]],
+        ['guess-the-object', 'non-tech', 'GUESS THE OBJECT', 2, 3, 1, null, [['ROUND 1 · TOUCH BOX', T('09', '11:30'), T('09', '11:50'), 10], ['ROUND 2 · SHAKE AND WEIGH', T('09', '12:00'), T('09', '12:20'), 4], ['ROUND 3 · DESCRIBE AND DRAW', T('09', '12:25'), T('09', '13:00'), null]]],
+        ['blindfold-maze', 'non-tech', 'BLINDFOLD MAZE', 3, 3, 1, 4, [['GAME', T('09', '14:30'), T('09', '16:00'), null]]]
+      ];
+      const PASSES = {
+        tech: ['paper-presentation', 'competitive-programming', 'craziest-website-wins', 'imposter-the-code',
+               'syntax-speedway', 'bomb-diffuse', 'capture-the-flag', 'comic-codex'],
+        'non-tech': ['anime-quiz', 'carrom-challenge', 'rubber-band-mission', 'ipl-auction', 'escape-room',
+                     'guess-the-object', 'blindfold-maze'],
+        hackathon: ['hackathon'],
+        flagship: [] // not decided yet: hidden from sale
+      };
+      const keep = FINAL.map(e => e[0]);
+      // events no longer on the website (only test data can point at them before launch)
+      await c.query('delete from entries where event_id <> all($1)', [keep]);
+      await c.query('delete from pass_events where event_id <> all($1)', [keep]);
+      await c.query('delete from events where id <> all($1)', [keep]);
+      let order = 0;
+      for (const [id, cat, title, min, max, entries, capacity, rounds] of FINAL) {
+        await c.query(
+          `insert into events (id, title, category, min_size, max_size, max_entries, capacity, sort_order)
+           values ($1, $2, $3, $4, $5, $6, $7, $8)
+           on conflict (id) do update set title = excluded.title, category = excluded.category, min_size = excluded.min_size,
+             max_size = excluded.max_size, max_entries = excluded.max_entries, capacity = excluded.capacity, sort_order = excluded.sort_order`,
+          [id, title, cat, min, max, entries, capacity, ++order]);
+        // keep rounds that already have check-ins or results; replace names/times/limits
+        await c.query('delete from event_rounds where event_id = $1 and round_no > $2', [id, rounds.length]);
+        for (let i = 0; i < rounds.length; i++) {
+          const [name, start, end, maxQ, online] = rounds[i];
+          await c.query(
+            `insert into event_rounds (event_id, round_no, name, starts_at, ends_at, max_qualifiers, online)
+             values ($1, $2, $3, $4, $5, $6, $7)
+             on conflict (event_id, round_no) do update set name = excluded.name, starts_at = excluded.starts_at,
+               ends_at = excluded.ends_at, max_qualifiers = excluded.max_qualifiers, online = excluded.online`,
+            [id, i + 1, name, start, end, maxQ, !!online]);
+        }
+      }
+      await c.query('delete from pass_events');
+      for (const [pass, list] of Object.entries(PASSES)) {
+        for (const ev of list) await c.query('insert into pass_events (pass_id, event_id) values ($1, $2)', [pass, ev]);
+      }
+      await c.query(`update pass_types set active = false where id = 'flagship'`);
+    }
   }
 ];
 

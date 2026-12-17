@@ -129,8 +129,10 @@ insert into pass_types (id, title, amount, sort_order) values
   ('flagship',  'FLAGSHIP PASS',  1.00, 4)
 on conflict (id) do nothing;
 
-insert into events (id, title, category) values
-  ('paper-presentation',      'PAPER PRESENTATION',      'tech'),
+-- Starting list for a brand-new database only (migrations 2 and 4 then set the final events).
+insert into events (id, title, category)
+select v.id, v.title, v.category from (values
+('paper-presentation',      'PAPER PRESENTATION',      'tech'),
   ('competitive-programming', 'COMPETITIVE PROGRAMMING', 'tech'),
   ('craziest-website-wins',   'CRAZIEST WEBSITE WINS',   'tech'),
   ('imposter-the-code',       'IMPOSTER: THE CODE',      'tech'),
@@ -150,7 +152,8 @@ insert into events (id, title, category) values
   ('guess-the-object',        'GUESS THE OBJECT',        'non-tech'),
   ('turf-football',           'TURF FOOTBALL',           'non-tech'),
   ('hackathon',               'HACKATHON',               'hackathon')
-on conflict (id) do nothing;
+) as v(id, title, category)
+where not exists (select 1 from events);
 
 -- Which events each pass covers, team sizes and rounds are set by the
 -- versioned migrations in db/migrations.js (each runs once).
