@@ -35,7 +35,7 @@ Two separate projects:
 ## Deploy
 
 - **Backend on Vercel:** import the `backend` folder as its own project. In Settings → Environment Variables add
-  `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` and `ALLOWED_ORIGINS` (your frontend URL, e.g. `https://astranova2k27.vercel.app`).
+  `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` and `ALLOWED_ORIGINS` (your frontend URLs, e.g. `https://astranova2k27.com,https://www.astranova2k27.com`).
   The API is then at `https://<backend-project>.vercel.app/api/...`.
 - **Frontend:** put that backend URL into `frontend/js/config.js` (`apiBase`), then deploy `frontend` as before.
 
