@@ -284,7 +284,7 @@ h1.decode span:hover{transform:translateY(-.14em);color:var(--mint)}
 .lvl{font-family:var(--px);font-size:10px;color:var(--mint);letter-spacing:.12em}
 .chip{font-family:var(--vt);font-size:17px;padding:2px 9px;border:2px solid var(--silver3);color:var(--silver2);letter-spacing:.08em}
 .chip.non{border-color:#6f8f86;color:#b7dccd}.chip.test{border-style:dashed;border-color:var(--mint);color:var(--mint)}
-.test-card{border-style:dashed;cursor:pointer}.chip.ws{border-color:var(--mint2);color:var(--mint)}
+.chip.ws{border-color:var(--mint2);color:var(--mint)}
 .icon{width:64px;height:64px;margin:24px 0 18px;image-rendering:pixelated}
 .card:hover .icon{animation:hop .6s steps(6)}
 @keyframes hop{30%{transform:translateZ(60px) translateY(-14px) rotate(-8deg)}60%{transform:translateZ(60px) scale(1.15,.85)}}
@@ -836,36 +836,6 @@ footer{border-top:3px solid var(--line);padding:70px 0 40px;overflow:hidden;posi
 </div>
 
 
-<!-- ======================= REGISTRATION ======================= -->
-<div class="reg" id="reg" role="dialog" aria-modal="true" aria-labelledby="regT" hidden>
-  <div class="reg-bg" data-close></div>
-  <div class="reg-box" id="regBox">
-    <div class="reg-top"><span id="regT">PLAYER REGISTRATION</span><button class="reg-x" type="button" data-close aria-label="Close">✕</button></div>
-    <div class="reg-steps"><i class="on">1 · INFO</i><i>2 · PAY</i><i>3 · PASS</i></div>
-    <form class="reg-pane" id="regForm" data-step="1">
-      <label>PLAYER NAME<input name="name" required maxlength="60" autocomplete="name"></label>
-      <label>EMAIL<input name="email" type="email" required maxlength="100" autocomplete="email"></label>
-      <label>PHONE<input name="phone" type="tel" required maxlength="15" inputmode="tel" autocomplete="tel" pattern="\+?[0-9 ]{10,15}" title="10-digit mobile number"></label>
-      <label>COLLEGE<input name="college" required maxlength="90" autocomplete="organization"></label>
-      <label>MISSION<select name="event" id="regEvent"></select></label>
-      <button class="pbtn mint" type="submit">▶ REGISTER</button>
-    </form>
-    <div class="reg-pane" id="regPayPane" data-step="2" hidden>
-      <div class="sum" id="regSum"></div>
-      <div class="reg-price"><span id="regAmt">₹499</span> <small id="regFor">ALL‑ACCESS PASS</small></div>
-      <div class="paybar"><i></i></div>
-      <button class="pbtn mint" type="button" id="regPay">PAY ₹499</button>
-      <p class="reg-msg" id="regMsg" role="alert" hidden></p>
-      <p class="reg-note" id="regNote"></p>
-    </div>
-    <div class="reg-pane" data-step="3" hidden>
-      <div class="ticket" id="regTicket"></div>
-      <p class="reg-note">SHOW THIS PASS AT THE HELP DESK ON DAY ONE.</p>
-      <button class="pbtn" type="button" data-close>▶ BACK TO THE COSMOS</button>
-    </div>
-  </div>
-</div>
-
 <!-- ======================= EVENT DETAIL ======================= -->
 <div class="reg evd" id="evd" role="dialog" aria-modal="true" aria-labelledby="evdName" hidden>
   <div class="reg-bg" data-evd-close></div>
@@ -875,20 +845,16 @@ footer{border-top:3px solid var(--line);padding:70px 0 40px;overflow:hidden;posi
   </div>
 </div>
 
-<script src="https://checkout.razorpay.com/v1/checkout.js" defer></script>
 <script src="js/config.js" defer></script>
-<script src="js/payments.js" defer></script>
 <script src="js/vendor/supabase-2.120.0.js" defer></script>
 <script src="js/auth.js" defer></script>
 <script>
 /* ==================================================================
-   HOOKS FOR YOUR BACKEND (optional)
-   - window.ASTRA_REGISTER = async (reg) => { ...save to your DB... }
-   - Payments: Razorpay Checkout via js/payments.js, talking to the separate backend
-     (address set in js/config.js). Prices and the MISSION menu come from the backend
-     (GET /api/events, defined in backend/src/config/catalog.js).
-     window.ASTRA_PAY = async (reg) => ({ ok:true, ref }) still overrides it if you set it.
-     Opened as a local file (no /api), the pay step runs in DEMO mode and says so.
+   REGISTRATION AND PAYMENT
+   - Every REGISTER button opens passes.html (Google sign-in, profile, then
+     PayU Hosted Checkout through the backend set in js/config.js).
+     The pass is picked from the event's category: tech, non-tech, hackathon,
+     or flagship for the ALL-ACCESS PASS.
    - Make the cat talk / react from your own code:
        window.astraCat.log('PAYMENT DONE', { react:'happy' })   // speech bubble + hearts
        window.astraCat.say('HELLO!')
@@ -1644,20 +1610,12 @@ $('#evGrid').innerHTML = EVENTS.map((e, n) => `
     ${iconSVG(e.i)}
     <h3>${e.t}</h3><p>${e.d}</p>
     <div class="card-foot"><span>${e.foot || e.team || e.format}</span><a href="#" data-evd="${e.id}" aria-label="Enter ${e.t}: full details">ENTER ▶</a></div>
-  </article>`).join('') + `
-  <article class="card test-card" data-fx="deal" data-c="test" data-reg="TEST EVENT" role="button" tabindex="0" aria-label="Test event: pay ₹1 to test payments" style="--r:-6deg">
-    <div class="aura"></div><div class="halo"></div><div class="sheen"></div>
-    <div class="card-top"><span class="lvl">LV.TEST</span><span class="chip test">PAYMENT TEST</span></div>
-    ${iconSVG('star')}
-    <h3>TEST EVENT</h3><p>Pay ₹1 through Razorpay to check that registration and payment work end to end.</p>
-    <div class="card-foot"><span>₹1 ONLY</span><a href="#" data-reg="TEST EVENT">PAY ₹1 ▶</a></div>
-  </article>`;
+  </article>`).join('');
 
 const cards = $$('#evGrid .card');
-$('#evGrid .test-card').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); e.currentTarget.click(); } });
 
 /* EVENT DETAIL — ENTER on a card (or a schedule checkpoint) opens the full briefing.
-   Its REGISTER button hands over to the registration dialog (that listener runs later). */
+   Its REGISTER button goes to the passes page (that listener runs later). */
 (function eventDetails(){
   const m = $('#evd'), box = $('#evdBox'), body = $('#evdBody');
   const byId = id => EVENTS.find(e => e.id === id);
@@ -1705,7 +1663,7 @@ $('#evGrid .test-card').addEventListener('keydown', e => { if (e.key === 'Enter'
     const t = e.target.closest('[data-evd]');
     if (t){ e.preventDefault(); open(t.dataset.evd); return; }
     if (!m.contains(e.target)) return;
-    if (e.target.closest('[data-evd-close]') || e.target.closest('[data-reg]')) close(); // REGISTER: close, then the registration dialog opens
+    if (e.target.closest('[data-evd-close]') || e.target.closest('[data-reg]')) close(); // REGISTER: close, then go to the passes page
   });
   document.addEventListener('keydown', e => {
     const t = e.target.closest && e.target.closest('[data-evd]');
@@ -2803,7 +2761,7 @@ try { initPixelHero(); } catch (e) { const t = $('#heroTitle'); if (t) t.classLi
 
   btn.addEventListener('click', () => over ? start() : toggle());
   addEventListener('keydown', e => {
-    if ($('#reg').classList.contains('open')) return;
+    if ($('#evd').classList.contains('open')) return;
     const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
     const r = cab.getBoundingClientRect(), onScreen = r.top < innerHeight && r.bottom > 0;
     if (!onScreen || !started) return;
@@ -2824,154 +2782,24 @@ try { initPixelHero(); } catch (e) { const t = $('#heroTitle'); if (t) t.classLi
 })();
 
 /* ------------------------------------------------------------
-   REGISTRATION → PAYMENT → PASS  (logged by Cosmo)
+   REGISTER → PASSES PAGE (Google sign-in, profile, PayU)
    ------------------------------------------------------------ */
 (function registration(){
-  const m = $('#reg'), box = $('#regBox'), form = $('#regForm'), sel = $('#regEvent');
-  const panes = $$('.reg-pane', m), dots = $$('.reg-steps i', m), payPane = $('#regPayPane'), payBtn = $('#regPay');
-  const KEY = 'astra_regs';
+  const PASS_OF = {tech:'tech', ws:'tech', non:'non-tech', hack:'hackathon'};
   const slug = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-  const rupees = paise => '₹' + (paise / 100).toLocaleString('en-IN', {maximumFractionDigits:2});
-  // MISSION menu: built from the server catalog (prices in paise); falls back to the page's own list offline
-  let MENU = [{id:'all-access', title:'ALL-ACCESS PASS', price:49900}].concat(EVENTS.map(e => ({id:e.id, title:e.t, price:49900})), [{id:'test-event', title:'TEST EVENT', price:100, test:true}]);
-  let showTest = false;
-  let LIVE = false;
-  function fillMenu(){
-    const keep = sel.value;
-    sel.innerHTML = MENU.filter(e => !e.test || showTest).map(e => `<option value="${e.id}">${e.title}${e.test ? ' · ' + rupees(e.price) : ''}</option>`).join('');
-    if (MENU.some(e => e.id === keep)) sel.value = keep;
-  }
-  fillMenu();
-  if (window.AstraPay) window.AstraPay.catalog().then(c => { if (c.live && c.events.length){ MENU = c.events; LIVE = true; fillMenu(); } });
-  else addEventListener('load', () => window.AstraPay && window.AstraPay.catalog().then(c => { if (c.live && c.events.length){ MENU = c.events; LIVE = true; fillMenu(); } }));
-  const menuItem = id => MENU.find(e => e.id === id) || MENU[0];
-  const usePay = () => typeof window.ASTRA_PAY === 'function' ? 'custom' : (window.AstraPay && window.AstraPay.hasBackend ? 'razorpay' : 'demo');
-  const msg = $('#regMsg');
-  const showMsg = t => { msg.textContent = t || ''; msg.hidden = !t; };
-  let cur = null, lastFocus = null;
-  const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const loadRegs = () => { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch(e){ return []; } };
-  function saveReg(r){
-    const all = loadRegs().filter(x => x.id !== r.id); all.push(r);
-    try { localStorage.setItem(KEY, JSON.stringify(all.slice(-20))); } catch(e){}
-  }
-  function step(n){
-    panes.forEach(p => p.hidden = +p.dataset.step !== n);
-    dots.forEach((d, i) => d.classList.toggle('on', i < n));
-    const f = panes[n - 1].querySelector('input, button'); f && setTimeout(() => f.focus({preventScroll:true}), 360);
-  }
-  function open(evName){
-    if (m.classList.contains('open')) return;
-    lastFocus = document.activeElement;
-    form.reset();
-    const hit = evName ? MENU.find(e => e.title === evName || e.id === evName || e.id === slug(evName)) : null;
-    showTest = !!(hit && hit.test); fillMenu();
-    if (hit) sel.value = hit.id;
-    m.hidden = false; m.classList.remove('closing'); void m.offsetWidth; m.classList.add('open');
-    document.body.classList.add('locked');
-    step(1);
-    showMsg('');
-    $('#regNote').textContent = usePay() === 'demo' ? 'DEMO MODE · NO REAL MONEY IS CHARGED' : 'SECURE CHECKOUT BY RAZORPAY · UPI · CARDS · NETBANKING';
-    setTimeout(() => Cat.hold(box), 250);
-    Cat.log(`OPENED REGISTRATION${evName ? ' · ' + evName : ''}`, {type:'info', bubble:'FILL IT IN, HUMAN!'});
-  }
-  function close(){
-    if (!m.classList.contains('open')) return;
-    m.classList.add('closing'); m.classList.remove('open');
-    document.body.classList.remove('locked');
-    Cat.hold(null);
-    setTimeout(() => { m.hidden = true; m.classList.remove('closing'); }, reduce ? 0 : 320);
-    lastFocus && lastFocus.focus && lastFocus.focus({preventScroll:true});
+  function passFor(name){
+    if (!name) return '';
+    if (/ALL.?ACCESS|FLAGSHIP/i.test(name)) return 'flagship';
+    const e = EVENTS.find(x => x.t === name || x.id === name || x.id === slug(name));
+    return e ? (PASS_OF[e.c] || '') : '';
   }
   document.addEventListener('click', e => {
     const t = e.target.closest('[data-reg]');
-    if (t){ e.preventDefault(); open(t.dataset.reg || ''); return; }
-    if (e.target.closest('[data-close]') && m.contains(e.target)) close();
-  });
-  m.addEventListener('keydown', e => {
-    if (e.key === 'Escape'){ e.preventDefault(); close(); return; }
-    if (e.key !== 'Tab') return;
-    const f = $$('input, select, button', m).filter(x => !x.closest('[hidden]') && !x.disabled);
-    const first = f[0], lastEl = f[f.length - 1];
-    if (e.shiftKey && document.activeElement === first){ e.preventDefault(); lastEl.focus(); }
-    else if (!e.shiftKey && document.activeElement === lastEl){ e.preventDefault(); first.focus(); }
-  });
-  let typedOnce = false;
-  form.addEventListener('input', () => { if (!typedOnce){ typedOnce = true; Cat.say('*WATCHES YOU TYPE*', 1500); } });
-
-  form.addEventListener('submit', async e => {
+    if (!t) return;
     e.preventDefault();
-    const fd = new FormData(form), b = form.querySelector('[type=submit]');
-    const item = menuItem(fd.get('event'));
-    cur = {id:'AN27-' + Math.random().toString(36).slice(2, 7).toUpperCase(), name:fd.get('name').trim(), email:fd.get('email').trim(),
-           phone:fd.get('phone').replace(/\s+/g, ''), college:fd.get('college').trim(), event:item.title, event_id:item.id,
-           price:item.price, amount:item.price / 100, status:'registered', ts:Date.now()};
-    b.disabled = true; b.textContent = 'SAVING…';
-    try {
-      if (typeof window.ASTRA_REGISTER === 'function') await window.ASTRA_REGISTER({...cur});
-      saveReg(cur);
-      Cat.log(`EVENT REGISTERED · ${cur.event} · ${cur.id}`, {type:'ok', react:'happy', bubble:'REGISTERED! ♥'});
-      $('#regAmt').textContent = rupees(cur.price); $('#regFor').textContent = cur.event;
-      payBtn.textContent = `PAY ${rupees(cur.price)}`; showMsg('');
-      $('#regSum').innerHTML = `<div><span>PLAYER</span><b>${esc(cur.name)}</b></div><div><span>COLLEGE</span><b>${esc(cur.college)}</b></div><div><span>MISSION</span><b>${esc(cur.event)}</b></div><div><span>PLAYER ID</span><b>${cur.id}</b></div>`;
-      step(2);
-    } catch(err){
-      Cat.log('REGISTRATION FAILED · TRY AGAIN', {type:'warn', react:'sad', bubble:'HISS! IT FAILED'});
-    } finally { b.disabled = false; b.textContent = '▶ REGISTER'; }
-  });
-
-  payBtn.addEventListener('click', async () => {
-    if (!cur) return;
-    const price = rupees(cur.price), mode = usePay();
-    payBtn.disabled = true; payBtn.textContent = 'OPENING CHECKOUT…'; payPane.classList.add('paying'); showMsg('');
-    Cat.log(`PAYMENT STARTED · ${price} · ${cur.id}`, {type:'info', say:false}); Cat.say('COUNTING COINS…');
-    try {
-      let res;
-      if (mode === 'custom') res = await window.ASTRA_PAY({...cur});
-      else if (mode === 'razorpay') res = await window.AstraPay.pay({...cur}, {onFailed:d => { showMsg(d + ' · YOU CAN TRY AGAIN'); Cat.log('PAYMENT ATTEMPT FAILED', {react:'sad', bubble:'TRY ANOTHER WAY?'}); }});
-      else { await wait(1750); res = {ok:true, ref:'DEMO-' + Math.random().toString(36).slice(2, 8).toUpperCase(), demo:true}; }
-      if (res && res.cancelled){
-        showMsg(res.error ? res.error + ' · PAYMENT NOT COMPLETED' : '');
-        Cat.log('PAYMENT CANCELLED', {type:'info', bubble:'NO WORRIES. PAY WHEN READY'});
-        return;
-      }
-      if (!res || res.ok === false) throw new Error((res && res.error) || 'DECLINED');
-      cur.ref = res.ref || '—'; cur.status = 'paid'; saveReg(cur);
-      Cat.log(`PAYMENT DONE · ${price} · ${cur.ref}`, {type:'pay', react:'coin', bubble:'PAID! PURR-FECT'});
-      $('#regTicket').innerHTML = `<h4>★ PLAYER PASS ★</h4><span>NAME</span><strong>${esc(cur.name)}</strong><span>MISSION</span><strong>${esc(cur.event)}</strong><span>PLAYER ID · PAYMENT REF</span><strong>${cur.id} · ${esc(cur.ref)}</strong>`;
-      step(3); confetti();
-      setTimeout(() => Cat.react('happy'), 600);
-    } catch(err){
-      showMsg(String(err && err.message || err));
-      Cat.log(`PAYMENT FAILED · ${String(err && err.message || err).slice(0, 30)}`, {type:'warn', react:'sad', bubble:'PAYMENT FAILED'});
-    } finally { payBtn.disabled = false; payBtn.textContent = `PAY ${rupees(cur.price)}`; payPane.classList.remove('paying'); }
-  });
-
-  function confetti(){
-    if (reduce) return;
-    const cols = ['#4ef0b4', '#dfe5e8', '#c9ffe9', '#22c08a'];
-    for (let i = 0; i < 40; i++){
-      const c = document.createElement('i'); c.className = 'conf';
-      c.style.background = cols[i % cols.length]; c.style.left = '50%'; c.style.top = '40%';
-      box.appendChild(c);
-      const a = Math.random() * Math.PI * 2, d = 80 + Math.random() * 180;
-      c.animate([{transform:'translate(0,0)', opacity:1}, {transform:`translate(${Math.cos(a) * d}px,${Math.sin(a) * d + 120}px) rotate(${Math.random() * 720}deg)`, opacity:0}],
-        {duration:900 + Math.random() * 700, easing:'steps(12)'}).onfinish = () => c.remove();
-    }
-  }
-
-  // greet returning players
-  addEventListener('astra:start', () => {
-    const regs = loadRegs();
-    let greeted = false; try { greeted = sessionStorage.getItem('astra_greet'); sessionStorage.setItem('astra_greet', 1); } catch(e){}
-    setTimeout(() => {
-      if (regs.length && !greeted){
-        const r = regs[regs.length - 1];
-        Cat.log(`WELCOME BACK, ${r.name.split(' ')[0]} · ${r.status === 'paid' ? 'PASS ACTIVE' : 'PAYMENT PENDING'}`, {type:'cat', react:'happy'});
-      } else if (!greeted){
-        
-      }
-    }, 1400);
+    const pass = passFor(t.dataset.reg || '');
+    Cat.log(`OFF TO THE PASS DESK${pass ? ' · ' + pass.toUpperCase() : ''}`, {type:'nav', bubble:'GET YOUR PASS!'});
+    location.href = 'passes.html' + (pass ? '?pass=' + encodeURIComponent(pass) : '');
   });
 })();
 

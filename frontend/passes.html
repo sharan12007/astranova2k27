@@ -84,6 +84,7 @@ main.wide-main{max-width:980px;display:grid;gap:26px}
 .passcard summary{cursor:pointer;font:9px var(--px);letter-spacing:.08em;color:var(--muted)}
 .passcard ul{margin:8px 0 0;padding-left:18px}
 .passcard .pbtn{width:100%}
+.passcard.pick{border-color:var(--mint);box-shadow:0 0 0 3px var(--mint3),0 0 26px #4ef0b444}
 .mine{display:grid;gap:10px}
 .mrow{display:flex;gap:14px;align-items:center;flex-wrap:wrap;padding:12px 14px;border:2px solid var(--line);text-decoration:none;color:var(--ink)}
 .mrow:hover{border-color:var(--mint)}
@@ -169,9 +170,10 @@ main.wide-main{max-width:980px;display:grid;gap:26px}
     if (!passes.ok) { $('brokenMsg').textContent = (passes.data.error || 'Could not load passes') + '.'; return show('vBroken'); }
     $('testBar').hidden = passes.data.mode !== 'test';
 
+    const picked = q.get('pass') || '';
     const paid = new Set(((mine.ok && mine.data.orders) || []).filter(o => o.status === 'paid').map(o => o.pass_id));
     $('passGrid').innerHTML = passes.data.passes.map(p => `
-      <article class="passcard">
+      <article class="passcard${p.id === picked ? ' pick' : ''}">
         <h3>${esc(p.title)}</h3>
         <div class="price">${rupees(p.amount)}</div>
         <details><summary>${p.events.length} EVENT${p.events.length === 1 ? '' : 'S'}</summary>
@@ -183,6 +185,8 @@ main.wide-main{max-width:980px;display:grid;gap:26px}
 
     renderMine(mine.ok ? mine.data.orders : []);
     show('vPasses');
+    const pickEl = document.querySelector('.passcard.pick');
+    if (pickEl) pickEl.scrollIntoView({block: 'center'});
 
     if (q.get('payment') === 'failed') showMsg('PAYMENT FAILED OR CANCELLED. NO PASS WAS ISSUED. YOU CAN TRY AGAIN.');
     if (location.search) history.replaceState(null, '', location.pathname);

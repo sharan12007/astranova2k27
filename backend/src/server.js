@@ -4,10 +4,6 @@ const app = require('./app');
 const env = require('./config/env');
 const db = require('./db');
 
-const missing = env.missingVars();
-if (missing.length) {
-  console.warn(`[startup] missing environment variable(s): ${missing.join(', ')}. Razorpay routes will answer 500 until they are set.`);
-}
 const payuProblems = env.payuProblems();
 if (payuProblems.length) {
   console.warn(`[startup] PayU not ready: ${payuProblems.join(', ')}. PayU routes will answer 500 until fixed.`);

@@ -2,7 +2,7 @@
   "name": "astranova-2k27-backend",
   "version": "1.0.0",
   "private": true,
-  "description": "Astranova 2K27 payments API (Razorpay + PayU)",
+  "description": "Astranova 2K27 payments API (PayU)",
   "main": "src/server.js",
   "scripts": {
     "start": "node src/server.js",
@@ -16,7 +16,6 @@
     "dotenv": "^16.4.5",
     "express": "^4.21.2",
     "pg": "^8.13.1",
-    "qrcode": "^1.5.4",
-    "razorpay": "^2.9.2"
+    "qrcode": "^1.5.4"
   }
 }

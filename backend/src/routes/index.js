@@ -1,8 +1,6 @@
 /* All API routes, mounted under /api by app.js.
    (PayU's surl/furl live in routes/payu-callbacks.js, mounted before CORS.) */
 const express = require('express');
-const events = require('../controllers/events.controller');
-const payments = require('../controllers/payments.controller');
 const passes = require('../controllers/passes.controller');
 const payu = require('../controllers/payu.controller');
 const scan = require('../controllers/scan.controller');
@@ -10,10 +8,6 @@ const scan = require('../controllers/scan.controller');
 const router = express.Router();
 
 router.get('/health', (req, res) => res.json({ ok: true }));
-router.get('/events', events.list);
-router.post('/create-order', payments.createOrder);
-router.post('/verify-payment', payments.verify);
-router.get('/order-status/:order_id', payments.status);
 
 // PayU passes + tickets
 router.get('/passes', passes.list);

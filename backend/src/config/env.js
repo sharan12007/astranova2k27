@@ -3,8 +3,6 @@
    (a local .env file via dotenv in server.js, or the host's settings).
    Missing variables are reported by NAME only, never by value.
    ================================================================== */
-const REQUIRED = ['RAZORPAY_KEY_ID', 'RAZORPAY_KEY_SECRET'];
-
 const DEFAULT_ORIGINS = [
   'https://astranova2k27.com',
   'https://www.astranova2k27.com',
@@ -19,10 +17,6 @@ const DEFAULT_ORIGINS = [
 function read(name) {
   const v = process.env[name];
   return v && String(v).trim() ? String(v).trim() : '';
-}
-
-function missingVars() {
-  return REQUIRED.filter(name => !read(name));
 }
 
 function allowedOrigins() {
@@ -53,9 +47,6 @@ const DEFAULT_SUPABASE_KEY = 'sb_publishable_y04IyRa4G5uK9K2YIdtqKg_b0X2knnD';
 
 module.exports = {
   port: () => Number(read('PORT')) || 4000,
-  keyId: () => read('RAZORPAY_KEY_ID'),
-  keySecret: () => read('RAZORPAY_KEY_SECRET'),
-  missingVars,
   allowedOrigins,
 
   payuProblems,

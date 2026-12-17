@@ -17,6 +17,7 @@ app.use('/api/payu', payuCallbacks);
 app.use(cors({
   origin(origin, cb) {
     if (!origin || env.allowedOrigins().includes(origin)) return cb(null, true);
+    console.warn(`[cors] blocked origin ${String(origin).slice(0, 100)} (add it to ALLOWED_ORIGINS)`);
     cb(new HttpError(403, 'origin not allowed'));
   },
   methods: ['GET', 'POST'],
