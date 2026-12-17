@@ -35,7 +35,7 @@ async function requireUser(req) {
   }
   const u = await res.json().catch(() => null);
   if (!u || !UUID_RE.test(String(u.id || '')) || !u.email) throw new HttpError(401, 'please sign in first');
-  return { id: u.id, email: String(u.email).toLowerCase(), token };
+  return { id: String(u.id).toLowerCase(), email: String(u.email).trim().toLowerCase(), token };
 }
 
 // → { full_name, college, phone }   or null if the profile was never saved

@@ -58,7 +58,7 @@ const ticket = wrap(async (req, res) => {
   if (!ORDER_ID_RE.test(orderId)) throw new HttpError(400, 'order_id: invalid');
   const order = await store.getOrder(orderId);
   if (!order) throw new HttpError(404, 'order not found');
-  const isCaptain = order.user_id === user.id;
+  const isCaptain = String(order.user_id).toLowerCase() === String(user.id).toLowerCase();
   if (isCaptain && order.status !== 'paid') {
     return res.status(409).json({ error: 'payment not confirmed yet', status: order.status });
   }

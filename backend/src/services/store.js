@@ -200,9 +200,12 @@ async function getTeam(orderId) {
 }
 
 // Locks the paid order so two requests cannot overfill the team.
-async function lockPaidOrder(c, orderId) {
+// is_captain is decided by the database (uuid comparison), like the ticket lookup.
+async function lockPaidOrder(c, orderId, userId) {
   const { rows } = await c.query(
-    `select id, user_id, email, pass_id, status from orders where id = $1 for update`, [orderId]);
+    `select id, user_id, email, pass_id, status,
+            (user_id = $2::uuid) as is_captain
+       from orders where id = $1 for update`, [orderId, userId || null]);
   const o = rows[0];
   if (!o) throw new HttpError(404, 'team not found');
   if (o.status !== 'paid') throw new HttpError(409, 'the captain has not paid for this pass yet');
@@ -217,9 +220,12 @@ async function activeMemberCount(c, orderId) {
 
 async function inviteMember(orderId, captainId, email) {
   return db.tx(async c => {
-    const o = await lockPaidOrder(c, orderId);
-    if (o.user_id !== captainId) throw new HttpError(403, 'only the team captain can send requests');
-    if (email === o.email) throw new HttpError(400, 'you are already the captain of this team');
+    const o = await lockPaidOrder(c, orderId, captainId);
+    if (!o.is_captain) {
+      console.warn('[teams] captain check failed', { order_id: orderId });
+      throw new HttpError(403, 'only the team captain can send requests');
+    }
+    if (email === String(o.email).toLowerCase()) throw new HttpError(400, 'you are already the captain of this team');
     const existing = await c.query(
       `select status from team_members where order_id = $1 and email = $2`, [orderId, email]);
     const st = existing.rows[0] && existing.rows[0].status;
@@ -284,8 +290,8 @@ async function declineInvite(orderId, email) {
 // Captain removes a waiting request or a member. The member's QR stops working.
 async function removeMember(orderId, captainId, email) {
   return db.tx(async c => {
-    const o = await lockPaidOrder(c, orderId);
-    if (o.user_id !== captainId) throw new HttpError(403, 'only the team captain can remove members');
+    const o = await lockPaidOrder(c, orderId, captainId);
+    if (!o.is_captain) throw new HttpError(403, 'only the team captain can remove members');
     const r = await c.query(
       `update team_members set status = 'removed', responded_at = now()
         where order_id = $1 and email = $2 and status in ('invited', 'accepted')`, [orderId, email]);
