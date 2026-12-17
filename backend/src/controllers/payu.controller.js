@@ -72,15 +72,18 @@ const initiate = wrap(async (req, res) => {
   };
   params.hash = payu.requestHash(params, cfg.salt);
 
-  await store.recordAttempt(order.id, txnid, amount);
+  // Send the player back to the same website address they paid from (sign-ins are per address).
+  const back = String((req.body && req.body.return_to) || '').replace(/\/+$/, '');
+  const returnOrigin = env.allowedOrigins().includes(back) && /^https?:\/\//.test(back) ? back : null;
+  await store.recordAttempt(order.id, txnid, amount, returnOrigin);
   console.log('[payu] initiate', { order_id: order.id, txnid, env: cfg.mode });
   res.set('Cache-Control', 'no-store');
   res.json({ action: cfg.payUrl, params });
 });
 
 /* ---------------- surl / furl ---------------- */
-function resultUrl(ok, orderId) {
-  const base = env.frontendUrl();
+function resultUrl(ok, orderId, origin) {
+  const base = origin || env.frontendUrl();
   if (ok) return `${base}/team.html?order_id=${encodeURIComponent(orderId)}`;
   return `${base}/passes.html?payment=failed${orderId ? '&order_id=' + encodeURIComponent(orderId) : ''}`;
 }
@@ -118,7 +121,7 @@ async function outcomeFromVerify(order, txnid, cfg) {
 async function handleCallback(req, res) {
   const post = req.body && typeof req.body === 'object' ? req.body : {};
   const txnid = String(post.txnid || '').trim();
-  let orderId = null;
+  let orderId = null, origin = null;
   try {
     const cfg = payu.config();
     if (!TXNID_RE.test(txnid)) {
@@ -131,6 +134,7 @@ async function handleCallback(req, res) {
       return res.redirect(303, resultUrl(false));
     }
     orderId = attempt.order_id;
+    origin = attempt.return_origin || null;
     const order = await store.getOrder(orderId);
     console.log('[payu] callback received', { order_id: orderId, txnid, route: req.path, status: String(post.status || '').slice(0, 20) });
 
@@ -152,18 +156,18 @@ async function handleCallback(req, res) {
         ({ outcome, info } = await outcomeFromVerify(order, txnid, cfg));
       } catch (err) {
         // Verify unavailable: leave the order as it is.
-        return res.redirect(303, resultUrl(order.status === 'paid', orderId));
+        return res.redirect(303, resultUrl(order.status === 'paid', orderId, origin));
       }
     }
 
     // Already paid (a repeat callback, or another attempt won): never downgrade.
-    if (order.status === 'paid' && outcome !== 'paid') return res.redirect(303, resultUrl(true, orderId));
+    if (order.status === 'paid' && outcome !== 'paid') return res.redirect(303, resultUrl(true, orderId, origin));
 
     const finalStatus = await settle(order, txnid, outcome, info);
-    return res.redirect(303, resultUrl(finalStatus === 'paid', orderId));
+    return res.redirect(303, resultUrl(finalStatus === 'paid', orderId, origin));
   } catch (err) {
     console.error('[payu] callback error', { order_id: orderId, txnid: TXNID_RE.test(txnid) ? txnid : undefined, reason: err && err.message });
-    return res.redirect(303, resultUrl(false, orderId));
+    return res.redirect(303, resultUrl(false, orderId, origin));
   }
 }
 

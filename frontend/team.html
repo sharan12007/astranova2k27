@@ -48,7 +48,7 @@
   <div class="box" id="vSignedOut" hidden>
     <p class="kicker">// PLAYER LOGIN</p>
     <h1>Sign in to see your team</h1>
-    <a class="pbtn mint wide" href="profile.html">▶ SIGN IN</a>
+    <a class="pbtn mint wide" id="teamSignIn" href="profile.html?next=passes.html">▶ SIGN IN</a>
   </div>
 
   <div class="box" id="vPending" hidden>
@@ -324,6 +324,8 @@
     let user = null;
     try { user = await Auth.getUser(); } catch (e) { /* signed out */ }
     if (!user) return show('vSignedOut');
+    const st = await Auth.staffInfo();
+    if (st) return location.replace(Auth.staffHome(st));
     if (/^AN27-[A-Z2-9]{10}$/.test(orderId)) return fromOrder(true);
     if (!/^AN27TM-[A-Z2-9]{8}$/.test(teamId)) return broken('This team link is not valid.');
     await load();

@@ -92,10 +92,11 @@ async function listOrdersForUser(userId) {
 }
 
 /* ---------------- payment attempts ---------------- */
-async function recordAttempt(orderId, txnid, amount) {
+async function recordAttempt(orderId, txnid, amount, returnOrigin) {
   await db.tx(async c => {
     await c.query(
-      `insert into payment_attempts (txnid, order_id, amount) values ($1, $2, $3::numeric)`, [txnid, orderId, amount]);
+      `insert into payment_attempts (txnid, order_id, amount, return_origin) values ($1, $2, $3::numeric, $4)`,
+      [txnid, orderId, amount, returnOrigin || null]);
     await c.query(
       `update orders set txnid = $2,
               status = case when status = 'paid' then status else 'pending' end,
@@ -106,7 +107,7 @@ async function recordAttempt(orderId, txnid, amount) {
 
 async function findAttempt(txnid) {
   const { rows } = await db.query(
-    `select txnid, order_id, amount::text as amount, status from payment_attempts where txnid = $1`, [txnid]);
+    `select txnid, order_id, amount::text as amount, status, return_origin from payment_attempts where txnid = $1`, [txnid]);
   return rows[0] || null;
 }
 

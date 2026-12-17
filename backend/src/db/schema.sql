@@ -77,6 +77,8 @@ create table if not exists payment_attempts (
   updated_at       timestamptz not null default now()
 );
 create index if not exists payment_attempts_order_idx on payment_attempts (order_id);
+-- the website address the player paid from, so PayU sends them back there (same sign-in)
+alter table payment_attempts add column if not exists return_origin text;
 
 -- 7. Tickets: one for the captain (who paid) and one for each team member
 --    who accepted. The QR code holds only `code`.

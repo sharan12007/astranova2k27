@@ -84,7 +84,7 @@ small.hint{font:14px var(--sans);letter-spacing:0;color:var(--muted)}
 
 <main>
   <!-- loading -->
-  <div class="box" id="vLoading"><p class="loading">LOADING PLAYER…</p></div>
+  <div class="box" id="vLoading"><p class="loading" id="loadingMsg">LOADING PLAYER…</p></div>
 
   <!-- signed out -->
   <div class="box" id="vSignedOut" hidden>
@@ -178,12 +178,20 @@ small.hint{font:14px var(--sans);letter-spacing:0;color:var(--muted)}
     const err = urlError();
     let user = null;
     try { user = await Auth.getUser(); } catch (e) { /* treated as signed out */ }
+    const wanted = new URLSearchParams(location.search).get('next') || '';
     cleanUrl();
     if (!user) {
+      nextPage = wanted;
       show('vSignedOut');
       if (err) showMsg($('outMsg'), 'SIGN-IN FAILED: ' + err.toUpperCase(), 'err');
       return;
     }
+    // After sign-in: go back to the page that asked for it; staff go to their own pages.
+    const next = Auth.takeNext() || (/^[a-z0-9-]+\.html/.test(wanted) ? wanted : '');
+    if (next) return location.replace(next);
+    $('loadingMsg').textContent = 'CHECKING YOUR ACCOUNT…';
+    const staff = await Auth.staffInfo();
+    if (staff) return location.replace(Auth.staffHome(staff));
     await loadProfile(user);
   }
 
@@ -240,10 +248,11 @@ small.hint{font:14px var(--sans);letter-spacing:0;color:var(--muted)}
     showMsg(msg, '✓ PROFILE SAVED', 'ok');
   }
 
+  let nextPage = '';
   $('btnSignIn').onclick = async () => {
     const btn = $('btnSignIn');
     btn.disabled = true;
-    try { await Auth.signIn(); }
+    try { await Auth.signIn(nextPage); }
     catch (e) { btn.disabled = false; showMsg($('outMsg'), 'COULD NOT START SIGN-IN: ' + (e.message || e), 'err'); }
   };
 

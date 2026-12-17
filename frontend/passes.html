@@ -25,7 +25,7 @@
     <p class="kicker">// PLAYER LOGIN</p>
     <h1>Sign in to get your pass</h1>
     <p class="lead">Sign in with Google and save your profile first.</p>
-    <a class="pbtn mint wide" href="profile.html">▶ SIGN IN</a>
+    <a class="pbtn mint wide" href="profile.html?next=passes.html">▶ SIGN IN</a>
   </div>
 
   <div class="box" id="vNoProfile" hidden>
@@ -87,6 +87,8 @@
     if (!Auth || !Auth.ready || !Api) { $('brokenMsg').textContent = 'Sign-in is not set up on this site.'; return show('vBroken'); }
     try { user = await Auth.getUser(); } catch (e) { /* signed out */ }
     if (!user) return show('vSignedOut');
+    const st = await Auth.staffInfo();
+    if (st) return location.replace(Auth.staffHome(st));
     const prof = await Auth.client.from('profiles').select('full_name, college, phone').eq('id', user.id).maybeSingle();
     if (!prof.data) return show('vNoProfile');
     $('who').textContent = prof.data.full_name + ' · ' + prof.data.college + ' · ' + (user.email || '');
@@ -155,7 +157,7 @@
     };
     const o = await Api.call('/api/orders', { method: 'POST', body: { pass_id: btn.dataset.pass } });
     if (!o.ok) return fail(o.data.error);
-    const r = await Api.call('/api/payu/initiate', { method: 'POST', body: { order_id: o.data.order_id } });
+    const r = await Api.call('/api/payu/initiate', { method: 'POST', body: { order_id: o.data.order_id, return_to: location.origin } });
     if (!r.ok || !r.data.action || !r.data.params) return fail(r.data.error);
     btn.textContent = 'OPENING PAYU…';
     Api.payWithPayU(r.data.action, r.data.params); // leaves this page
