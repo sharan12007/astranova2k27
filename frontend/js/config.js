@@ -10,7 +10,14 @@
    ================================================================== */
 (function () {
   var local = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+  // The website lives at ONE address. Sign-ins are per address, so the Railway and www
+  // addresses are sent to it (each page also does this first thing in <head>).
+  var SITE = 'https://astranova2k27.com';
+  if (!local && location.origin !== SITE && /^(astranova2k27-production\.up\.railway\.app|www\.astranova2k27\.com)$/.test(location.hostname)) {
+    location.replace(SITE + location.pathname + location.search + location.hash);
+  }
   window.ASTRA_CONFIG = {
+    siteOrigin: local ? location.origin : SITE,
     apiBase: local ? 'http://localhost:4000' : 'https://lucky-vibrancy-production-d01a0fc2.up.railway.app',
     supabaseUrl: 'https://nasvvqpfdhkjzovettlv.supabase.co',
     supabaseKey: 'sb_publishable_y04IyRa4G5uK9K2YIdtqKg_b0X2knnD'

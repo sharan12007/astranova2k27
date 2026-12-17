@@ -35,8 +35,10 @@
     del: function (s, k) { try { window[s].removeItem(k); } catch (e) {} }
   };
 
-  // Where Google sends the visitor back to: profile.html next to the current page.
+  // Where Google sends the visitor back to: profile.html on the site's one address
+  // (astranova2k27.com), so the sign-in is never left on another address.
   function profileUrl() {
+    if (cfg.siteOrigin) return String(cfg.siteOrigin).replace(/\/+$/, '') + '/profile.html';
     var u = new URL('profile.html', location.href);
     u.search = ''; u.hash = '';
     return u.href;

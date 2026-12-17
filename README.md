@@ -5,7 +5,8 @@ Two separate projects:
 - `frontend/` is the website (static HTML/JS). Deploy it as it is.
 - `backend/` is the payments API (Node + Express + PayU + PostgreSQL). Deploy it separately (Railway).
 
-Payments use **PayU Hosted Checkout** only. Every REGISTER button on the site opens `passes.html`.
+The website has **one address: https://astranova2k27.com**. Pages opened on the Railway or `www` address jump there,
+because a Google sign-in belongs to one address. Payments use **PayU Hosted Checkout** only. Every REGISTER button on the site opens `passes.html`.
 
 ## Run on your computer
 
