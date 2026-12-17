@@ -43,7 +43,7 @@ const me = wrap(async (req, res) => {
   const events = rows.filter(e => staffSvc.canEvent(staff, e.id))
     .map(e => ({ id: e.id, title: e.title, rounds: e.rounds, can_judge: staffSvc.canJudge(staff, e.id) }));
   res.set('Cache-Control', 'no-store');
-  res.json({ email: user.email, role: staff.role, gate: staffSvc.canGate(staff), events });
+  res.json({ email: user.email, role: staff.role, gate: staffSvc.canGate(staff), assigned: staff.events || [], events });
 });
 
 const search = wrap(async (req, res) => {

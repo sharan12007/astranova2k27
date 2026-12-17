@@ -62,7 +62,7 @@ Never put the key or salt in a file, in the frontend, or in a chat. To go live: 
 3. Buying **another pass** adds it to the **same team and QR**; its events unlock in the team planner.
 4. **Team planner** (`team.html`): for each event the captain ticks who plays, within the event's size
    (one entry per team per event; Competitive Programming: one solo entry per member).
-5. Everything **locks at `planner_lock_at`** (default 7 Jan 2027, 11:59 PM IST; change it on `admin.html`).
+5. Everything **locks at `planner_lock_at`** (default 7 Jan 2027, 11:59 PM IST; to change it, edit `planner_lock_at` in the `app_settings` table).
    Events a team left empty then get the whole team, cut to the size limit.
 6. A person may be in several teams (e.g. captain of one, member of another) and sees only the teams they belong to.
 
@@ -72,7 +72,7 @@ Never put the key or salt in a file, in the frontend, or in a chat. To go live: 
 |---|---|---|
 | `scanner.html` | volunteers, coordinators | Pick **Gate · Day 1/2** or **event · round**, scan the team QR (or search the team) |
 | `results.html` | coordinators | Mark entries **qualified / not qualified / disqualified**, then **publish** |
-| `admin.html` | admins (`ADMIN_EMAILS`) | Staff list, lock time, team report, CSV team lists |
+| `admin.html` | admins (`ADMIN_EMAILS`) | Dashboard (read only) and staff access: who scans, who approves results; CSV team lists |
 
 - **Gate:** one check-in per person per day; a second scan shows "entered at …".
 - **Event desk:** one check-in per entry per round. Round 2+ only for entries qualified in the round before;
@@ -118,7 +118,7 @@ select exists (select 1 from event_access where email = lower('someone@gmail.com
 | `GET /api/staff/me`, `/api/staff/search?q=` | Staff role and events · find a team |
 | `POST /api/scan/lookup`, `gate`, `event`, `undo-event`, `undo-gate` | Scanner |
 | `GET/POST /api/results/:event/:round` · `…/publish` | Results |
-| `/api/admin/*` | Overview, staff, settings, teams, `export.csv` |
+| `/api/admin/*` | Overview, staff, teams, `export.csv` |
 
 ### PayU troubleshooting
 

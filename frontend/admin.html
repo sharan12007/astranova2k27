@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&family=Chakra+Petch:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/app.css?v=20261218b">
+<link rel="stylesheet" href="css/app.css?v=20261218c">
 <style>
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px}
 .stat{border:2px solid var(--line);padding:12px}
@@ -38,7 +38,7 @@
   <div class="box" id="vNo" hidden>
     <p class="kicker">// NO ACCESS</p>
     <h1>Admins only</h1>
-    <p class="lead" id="noMsg">Sign in with an admin Google account (set in ADMIN_EMAILS on Railway).</p>
+    <p class="lead" id="noMsg">Sign in with an admin Google account (set in ADMIN_EMAILS on Railway, or added as ADMIN here).</p>
     <a class="pbtn mint" href="profile.html?next=admin.html">▶ SIGN IN WITH GOOGLE</a>
     <p class="hint" data-signed-as></p>
     <div class="row"><button class="pbtn" type="button" data-switch>USE ANOTHER GOOGLE ACCOUNT</button></div>
@@ -46,34 +46,28 @@
 
   <div id="vMain" hidden>
     <div class="box">
-      <p class="kicker">// OVERVIEW</p>
-      <div class="stats" id="stats"></div>
-    </div>
-
-    <div class="box">
-      <p class="kicker">// REGISTRATION LOCK</p>
+      <p class="kicker">// DASHBOARD</p>
       <p class="hint" id="lockInfo"></p>
-      <form class="inline-form" id="lockForm">
-        <input type="datetime-local" id="lockInput" aria-label="Lock time (India time)">
-        <button class="pbtn mint" type="submit">SAVE LOCK TIME</button>
-      </form>
-      <p class="hint">India time. At this moment teams, requests, payments and line-ups lock; events a team left empty get the whole team by default.</p>
-      <p class="msg" id="lockMsg" hidden></p>
+      <div class="stats" id="stats"></div>
+      <p class="section-title" style="margin-top:20px">TEAMS PER EVENT</p>
+      <div class="stats" id="evStats"></div>
     </div>
 
     <div class="box">
-      <p class="kicker">// STAFF</p>
-      <form id="staffForm">
-        <div class="inline-form">
-          <input type="email" id="sEmail" placeholder="staff Google email" required>
-          <select id="sRole" style="flex:0 1 220px">
-            <option value="volunteer">VOLUNTEER · SCAN</option>
-            <option value="coordinator">COORDINATOR · SCAN + RESULTS + UNDO</option>
-            <option value="admin">ADMIN · EVERYTHING</option>
+      <p class="kicker">// STAFF ACCESS</p>
+      <p class="hint">Add a person by their Google email. They sign in with that Google account at astranova2k27.com and go straight to their page.</p>
+      <form id="staffForm" novalidate>
+        <label>GOOGLE EMAIL <input type="email" id="sEmail" placeholder="name@gmail.com" required></label>
+        <label style="margin-top:12px">ROLE
+          <select id="sRole">
+            <option value="volunteer">VOLUNTEER · scans QR codes (scanner page)</option>
+            <option value="coordinator">COORDINATOR · scans + approves results + undo (scanner and results pages)</option>
+            <option value="admin">ADMIN · everything, all events (this page)</option>
           </select>
-        </div>
+        </label>
+        <p class="section-title" style="margin:16px 0 0" id="sWhereTitle">WHERE THEY WORK (tick at least one)</p>
         <div class="evpicks" id="sEvents"></div>
-        <button class="pbtn mint" type="submit">SAVE STAFF MEMBER</button>
+        <button class="pbtn mint" type="submit" id="sSave">SAVE ACCESS</button>
       </form>
       <p class="msg" id="staffMsg" hidden></p>
       <div class="scroll"><table class="list" style="margin-top:14px">
@@ -98,10 +92,10 @@
 </main>
 
 <script src="js/vendor/supabase-2.120.0.js"></script>
-<script src="js/config.js?v=20261218b"></script>
-<script src="js/auth.js?v=20261218b"></script>
-<script src="js/astra-api.js?v=20261218b"></script>
-<script src="js/astra-ui.js?v=20261218b"></script>
+<script src="js/config.js?v=20261218c"></script>
+<script src="js/auth.js?v=20261218c"></script>
+<script src="js/astra-api.js?v=20261218c"></script>
+<script src="js/astra-ui.js?v=20261218c"></script>
 <script>
 (function () {
   'use strict';
@@ -111,9 +105,6 @@
   const Api = window.AstraApi, Auth = window.AstraAuth;
   let EVENTS = [];
 
-  // datetime-local (India time) <-> ISO
-  const toLocalInput = iso => { const d = new Date(new Date(iso).getTime() + 5.5 * 3600e3); return d.toISOString().slice(0, 16); };
-  const fromLocalInput = v => v ? v + ':00+05:30' : '';
 
   async function boot() {
     let user = null;
@@ -133,10 +124,9 @@
 
   function renderOverview(d) {
     const s = [[d.teams, 'TEAMS'], [d.people, 'PEOPLE'], [d.paid_orders, 'PAID PASSES'], [rupees(d.collected), 'COLLECTED'], [d.gate_day1, 'GATE DAY 1'], [d.gate_day2, 'GATE DAY 2']];
-    $('stats').innerHTML = s.map(([v, l]) => `<div class="stat"><b>${esc(v)}</b><span>${l}</span></div>`).join('')
-      + d.events.map(e => `<div class="stat"><b>${e.teams}${e.capacity ? '/' + e.capacity : ''}</b><span>${esc(e.title)}</span></div>`).join('');
-    $('lockInfo').textContent = d.lock_at ? (d.locked ? 'LOCKED since ' : 'Locks at ') + dateTime(d.lock_at) : 'No lock time set.';
-    if (d.lock_at) $('lockInput').value = toLocalInput(d.lock_at);
+    $('stats').innerHTML = s.map(([v, l]) => `<div class="stat"><b>${esc(v)}</b><span>${l}</span></div>`).join('');
+    $('evStats').innerHTML = d.events.map(e => `<div class="stat"><b>${e.teams}${e.capacity ? '/' + e.capacity : ''}</b><span>${esc(e.title)}</span></div>`).join('');
+    $('lockInfo').textContent = d.lock_at ? (d.locked ? 'Registration LOCKED since ' : 'Registration locks at ') + dateTime(d.lock_at) + ' (India time).' : '';
   }
 
   async function loadStaff() {
@@ -144,7 +134,7 @@
     if (!r.ok) return msg($('staffMsg'), upper(r.data.error), 'err');
     const title = id => id === 'gate' ? 'GATE' : ((EVENTS.find(e => e.id === id) || {}).title || id);
     $('staffRows').innerHTML = r.data.admins_from_env.map(e => `<tr><td>${esc(e)}</td><td>ADMIN</td><td>ALL (from ADMIN_EMAILS)</td><td></td></tr>`).join('')
-      + r.data.staff.map(s => `<tr><td>${esc(s.email)}</td><td>${esc(s.role.toUpperCase())}</td><td>${s.role === 'admin' ? 'ALL' : esc(s.events.map(title).join(', ') || '—')}</td>
+      + r.data.staff.map(s => `<tr><td>${esc(s.email)}</td><td>${esc(s.role.toUpperCase())}</td><td>${s.role === 'admin' ? 'ALL' : (s.events.length ? esc(s.events.map(title).join(', ')) : '<span class="tag bad">NOTHING TICKED · NO ACCESS</span>')}</td>
         <td><button class="small-btn" type="button" data-edit="${esc(s.email)}" data-role="${esc(s.role)}" data-events="${esc(s.events.join(','))}">EDIT</button>
             <button class="small-btn danger" type="button" data-del="${esc(s.email)}">REMOVE</button></td></tr>`).join('');
   }
@@ -160,20 +150,33 @@
       <td>${t.events_planned < t.events_total ? '<span class="tag wait">' : '<span class="tag ok">'}${t.events_planned} / ${t.events_total}</span></td></tr>`).join('');
   }
 
+  function roleChanged() {
+    const admin = $('sRole').value === 'admin';
+    $('sEvents').hidden = admin;
+    $('sWhereTitle').textContent = admin ? 'ADMINS WORK EVERYWHERE' : 'WHERE THEY WORK (tick at least one)';
+  }
+  $('sRole').onchange = roleChanged;
+
   $('staffForm').onsubmit = async e => {
     e.preventDefault();
-    const events = [...$('sEvents').querySelectorAll('input:checked')].map(x => x.value);
-    const r = await Api.call('/api/admin/staff', { method: 'POST', body: { email: $('sEmail').value.trim(), role: $('sRole').value, events } });
+    const email = $('sEmail').value.trim().toLowerCase();
+    const role = $('sRole').value;
+    const events = role === 'admin' ? [] : [...$('sEvents').querySelectorAll('input:checked')].map(x => x.value);
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return msg($('staffMsg'), 'ENTER THEIR GOOGLE EMAIL', 'err');
+    if (role !== 'admin' && !events.length) return msg($('staffMsg'), 'TICK AT LEAST ONE EVENT (OR GATE) FOR THIS PERSON', 'err');
+    $('sSave').disabled = true;
+    const r = await Api.call('/api/admin/staff', { method: 'POST', body: { email, role, events } });
+    $('sSave').disabled = false;
     if (!r.ok) return msg($('staffMsg'), upper(r.data.error), 'err');
-    msg($('staffMsg'), '✓ SAVED. They can now sign in and open scanner.html', 'ok');
-    $('staffForm').reset();
+    msg($('staffMsg'), '✓ SAVED. ' + email + ' can sign in now and opens the ' + (role === 'admin' ? 'admin' : 'scanner') + ' page' + (role === 'coordinator' ? ' (RESULTS link at the top).' : '.'), 'ok');
+    $('staffForm').reset(); roleChanged();
     await loadStaff();
   };
 
   $('staffRows').onclick = async e => {
     const ed = e.target.closest('[data-edit]'), del = e.target.closest('[data-del]');
     if (ed) {
-      $('sEmail').value = ed.dataset.edit; $('sRole').value = ed.dataset.role;
+      $('sEmail').value = ed.dataset.edit; $('sRole').value = ed.dataset.role; roleChanged();
       const set = new Set(ed.dataset.events.split(',').filter(Boolean));
       $('sEvents').querySelectorAll('input').forEach(x => { x.checked = set.has(x.value); });
       $('sEmail').focus();
@@ -183,17 +186,6 @@
       if (!r.ok) return msg($('staffMsg'), upper(r.data.error), 'err');
       await loadStaff();
     }
-  };
-
-  $('lockForm').onsubmit = async e => {
-    e.preventDefault();
-    const v = fromLocalInput($('lockInput').value);
-    if (!v) return;
-    if (!confirm('Set the lock to ' + $('lockInput').value.replace('T', ' ') + ' (India time)?')) return;
-    const r = await Api.call('/api/admin/settings', { method: 'PUT', body: { planner_lock_at: v } });
-    if (!r.ok) return msg($('lockMsg'), upper(r.data.error), 'err');
-    msg($('lockMsg'), '✓ LOCK TIME SAVED', 'ok');
-    const ov = await Api.call('/api/admin/overview'); if (ov.ok) renderOverview(ov.data);
   };
 
   async function downloadCsv(eventId) {

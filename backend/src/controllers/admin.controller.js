@@ -1,11 +1,11 @@
 /* ==================================================================
-   Admin (ADMIN_EMAILS or staff role 'admin'). Events are fixed in the
-   database; the admin page manages staff, the lock time and reports.
+   Admin (ADMIN_EMAILS or staff role 'admin'). Events, rounds and the lock
+   time are fixed in the database; the admin page is a dashboard plus
+   staff access (who may scan, who may approve results).
    GET    /api/admin/overview
    GET    /api/admin/staff
    POST   /api/admin/staff            { email, role, events:[…] }
    DELETE /api/admin/staff/:email
-   PUT    /api/admin/settings         { planner_lock_at }   ISO time with offset
    GET    /api/admin/teams            every team, captain contact, planner progress
    GET    /api/admin/export.csv?event_id=   team lists per event (for the desk)
    ================================================================== */
@@ -51,6 +51,7 @@ const saveStaff = wrap(async (req, res) => {
   const events = [...new Set((Array.isArray(b.events) ? b.events : []).map(String))];
   const bad = events.find(e => !known.has(e));
   if (bad) throw new HttpError(400, `events: unknown "${bad}"`);
+  if (b.role !== 'admin' && !events.length) throw new HttpError(400, 'tick at least one event (or GATE) for this person');
   await staffSvc.saveStaff(user.email, email, b.role, events);
   res.json(await staffSvc.listStaff());
 });
@@ -59,18 +60,6 @@ const deleteStaff = wrap(async (req, res) => {
   const { user } = await staffSvc.requireAdmin(req);
   await staffSvc.deleteStaff(user.email, String(req.params.email || '').toLowerCase());
   res.json(await staffSvc.listStaff());
-});
-
-const saveSettings = wrap(async (req, res) => {
-  const { user } = await staffSvc.requireAdmin(req);
-  const v = String((req.body && req.body.planner_lock_at) || '').trim();
-  const d = new Date(v);
-  if (!v || isNaN(d)) throw new HttpError(400, 'planner_lock_at: use a time like 2027-01-07T23:59:00+05:30');
-  await db.query(
-    `insert into app_settings (key, value) values ('planner_lock_at', $1)
-     on conflict (key) do update set value = excluded.value`, [d.toISOString()]);
-  await staffSvc.audit(user.email, 'settings.lock', { planner_lock_at: d.toISOString() });
-  res.json({ lock_at: d });
 });
 
 const teamList = wrap(async (req, res) => {
@@ -118,4 +107,4 @@ const exportCsv = wrap(async (req, res) => {
   res.send('\ufeff' + lines.join('\r\n'));
 });
 
-module.exports = { overview, listStaff, saveStaff, deleteStaff, saveSettings, teamList, exportCsv };
+module.exports = { overview, listStaff, saveStaff, deleteStaff, teamList, exportCsv };

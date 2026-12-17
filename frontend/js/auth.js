@@ -89,7 +89,7 @@
     if (!s) return null;
     var cached = null;
     try { cached = JSON.parse(store.get('sessionStorage', 'astra_staff') || 'null'); } catch (e) {}
-    if (cached && cached.uid === s.user.id && Date.now() - cached.t < 600000) return cached.staff;
+    if (cached && cached.staff && cached.uid === s.user.id && Date.now() - cached.t < 600000) return cached.staff;
     var base = String(cfg.apiBase || '').replace(/\/+$/, '');
     var staff = null;
     try {
@@ -97,7 +97,9 @@
       if (res.ok) staff = await res.json();
       else if (res.status !== 403 && res.status !== 401) return null; // server trouble: do not cache
     } catch (e) { return null; }
-    store.set('sessionStorage', 'astra_staff', JSON.stringify({ uid: s.user.id, t: Date.now(), staff: staff }));
+    // Only a staff answer is kept; "not staff" is asked again, so someone added later is recognised at once.
+    if (staff) store.set('sessionStorage', 'astra_staff', JSON.stringify({ uid: s.user.id, t: Date.now(), staff: staff }));
+    else store.del('sessionStorage', 'astra_staff');
     return staff;
   }
 

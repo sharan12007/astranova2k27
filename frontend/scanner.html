@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&family=Chakra+Petch:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/app.css?v=20261218b">
+<link rel="stylesheet" href="css/app.css?v=20261218c">
 <style>
 main{max-width:640px}
 .cam{position:relative;background:#000;border:3px solid var(--line);aspect-ratio:1/1;overflow:hidden;margin:0 0 14px}
@@ -90,10 +90,10 @@ main{max-width:640px}
 </main>
 
 <script src="js/vendor/supabase-2.120.0.js"></script>
-<script src="js/config.js?v=20261218b"></script>
-<script src="js/auth.js?v=20261218b"></script>
-<script src="js/astra-api.js?v=20261218b"></script>
-<script src="js/astra-ui.js?v=20261218b"></script>
+<script src="js/config.js?v=20261218c"></script>
+<script src="js/auth.js?v=20261218c"></script>
+<script src="js/astra-api.js?v=20261218c"></script>
+<script src="js/astra-ui.js?v=20261218c"></script>
 <script>
 (function () {
   'use strict';
@@ -125,7 +125,12 @@ main{max-width:640px}
     const opts = [];
     if (ME.gate) opts.push(['gate|day1', 'GATE · DAY 1 (8 JAN)'], ['gate|day2', 'GATE · DAY 2 (9 JAN)']);
     ME.events.forEach(e => e.rounds.forEach(rd => { if (!rd.online) opts.push([`event|${e.id}|${rd.round_no}`, `${e.title} · ${rd.name}`]); }));
-    if (!opts.length) { $('notStaffMsg').textContent = 'No gate or events are assigned to you yet.'; return show('vNotStaff'); }
+    if (!opts.length) {
+      $('notStaffMsg').textContent = ME.events.length
+        ? 'Your events have only online rounds (no scanning). Use the RESULTS page.'
+        : 'You are on the staff list as ' + ME.role.toUpperCase() + ', but no gate or event is ticked for you. Ask the admin to tick them.';
+      return show('vNotStaff');
+    }
     $('mode').innerHTML = opts.map(([v, t]) => `<option value="${esc(v)}">${esc(t)}</option>`).join('');
     const saved = store.get('astra_scan_mode');
     if (saved && opts.some(o => o[0] === saved)) $('mode').value = saved;

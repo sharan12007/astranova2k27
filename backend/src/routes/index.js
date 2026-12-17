@@ -47,7 +47,6 @@ router.get('/admin/overview', admin.overview);
 router.get('/admin/staff', admin.listStaff);
 router.post('/admin/staff', admin.saveStaff);
 router.delete('/admin/staff/:email', admin.deleteStaff);
-router.put('/admin/settings', admin.saveSettings);
 router.get('/admin/teams', admin.teamList);
 router.get('/admin/export.csv', admin.exportCsv);
 

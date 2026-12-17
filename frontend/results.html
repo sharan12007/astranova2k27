@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&family=Chakra+Petch:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/app.css?v=20261218b">
+<link rel="stylesheet" href="css/app.css?v=20261218c">
 <style>
 .rbtns{display:flex;gap:6px;flex-wrap:wrap}
 .rbtns .small-btn.on{border-color:var(--mint);color:var(--bg);background:var(--mint)}
@@ -61,10 +61,10 @@
 </main>
 
 <script src="js/vendor/supabase-2.120.0.js"></script>
-<script src="js/config.js?v=20261218b"></script>
-<script src="js/auth.js?v=20261218b"></script>
-<script src="js/astra-api.js?v=20261218b"></script>
-<script src="js/astra-ui.js?v=20261218b"></script>
+<script src="js/config.js?v=20261218c"></script>
+<script src="js/auth.js?v=20261218c"></script>
+<script src="js/astra-api.js?v=20261218c"></script>
+<script src="js/astra-ui.js?v=20261218c"></script>
 <script>
 (function () {
   'use strict';
@@ -85,7 +85,12 @@
     const r = await Api.call('/api/staff/me');
     if (!r.ok) { $('noMsg').textContent = upper(r.data.error); return show('vNo'); }
     const events = r.data.events.filter(e => e.can_judge);
-    if (!events.length) { $('noMsg').textContent = 'You are not a coordinator for any event.'; return show('vNo'); }
+    if (!events.length) {
+      $('noMsg').textContent = r.data.role === 'coordinator'
+        ? 'You are a coordinator, but no event is ticked for you. Ask the admin to tick your event on the admin page.'
+        : 'Your account is a ' + r.data.role.toUpperCase() + '. Only coordinators approve results. Ask the admin to change your role to COORDINATOR.';
+      return show('vNo');
+    }
     $('meLine').textContent = r.data.email;
     $('pick').innerHTML = events.flatMap(e => e.rounds.map(rd => `<option value="${esc(e.id)}|${rd.round_no}">${esc(e.title)} · ${esc(rd.name)}</option>`)).join('');
     const saved = store.get('astra_results_pick');
