@@ -30,10 +30,47 @@ function allowedOrigins() {
   return list ? list.split(',').map(s => s.trim().replace(/\/+$/, '')).filter(Boolean) : DEFAULT_ORIGINS;
 }
 
+/* ---------------- PayU (hosted checkout) ---------------- */
+const PAYU_REQUIRED = ['PAYU_MERCHANT_KEY', 'PAYU_MERCHANT_SALT', 'APP_BASE_URL'];
+
+// Problems with the PayU setup, by variable NAME only (never values).
+function payuProblems() {
+  const problems = PAYU_REQUIRED.filter(name => !read(name));
+  const mode = read('PAYU_ENV') || 'test';
+  if (!['test', 'production'].includes(mode)) problems.push('PAYU_ENV (must be "test" or "production")');
+  const hashMode = read('PAYU_HASH_MODE') || 'v1';
+  if (hashMode !== 'v1') problems.push('PAYU_HASH_MODE (only "v1" is supported)');
+  const base = read('APP_BASE_URL');
+  if (base && !/^https?:\/\//.test(base)) problems.push('APP_BASE_URL (must start with https://)');
+  return problems;
+}
+
+const trimSlash = s => s.replace(/\/+$/, '');
+
+// Public values (already in frontend/js/config.js); env can override them.
+const DEFAULT_SUPABASE_URL = 'https://nasvvqpfdhkjzovettlv.supabase.co';
+const DEFAULT_SUPABASE_KEY = 'sb_publishable_y04IyRa4G5uK9K2YIdtqKg_b0X2knnD';
+
 module.exports = {
   port: () => Number(read('PORT')) || 4000,
   keyId: () => read('RAZORPAY_KEY_ID'),
   keySecret: () => read('RAZORPAY_KEY_SECRET'),
   missingVars,
-  allowedOrigins
+  allowedOrigins,
+
+  payuProblems,
+  payuKey: () => read('PAYU_MERCHANT_KEY'),
+  payuSalt: () => read('PAYU_MERCHANT_SALT'),
+  payuEnv: () => read('PAYU_ENV') || 'test',
+  payuVerifyUrl: () => read('PAYU_VERIFY_URL'),
+  appBaseUrl: () => trimSlash(read('APP_BASE_URL')),
+  frontendUrl: () => trimSlash(read('FRONTEND_URL') || 'https://astranova2k27.com'),
+
+  databaseUrl: () => read('DATABASE_URL'),
+  databaseSsl: () => /^(1|true|yes)$/i.test(read('DATABASE_SSL')),
+
+  supabaseUrl: () => trimSlash(read('SUPABASE_URL') || DEFAULT_SUPABASE_URL),
+  supabaseKey: () => read('SUPABASE_PUBLISHABLE_KEY') || DEFAULT_SUPABASE_KEY,
+
+  scannerKey: () => read('SCANNER_KEY')
 };

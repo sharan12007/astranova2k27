@@ -1,0 +1,21 @@
+/* Random ids. The 32-letter alphabet has no 0/O/1/I so people can read them aloud. */
+const crypto = require('crypto');
+
+const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+
+function randomCode(length) {
+  const bytes = crypto.randomBytes(length);
+  let out = '';
+  for (const b of bytes) out += ALPHABET[b % 32]; // 256 is a multiple of 32, so every letter is equally likely
+  return out;
+}
+
+module.exports = {
+  newOrderId: () => 'AN27-' + randomCode(10),        // 15 chars
+  newTxnid: () => 'AN27' + randomCode(14),           // 18 chars, letters and digits only (PayU max 25)
+  newTicketId: () => 'AN27T-' + randomCode(8),       // printed on the ticket
+  newTicketCode: () => crypto.randomBytes(18).toString('base64url'), // 24-char secret inside the QR
+  ORDER_ID_RE: /^AN27-[A-Z2-9]{10}$/,
+  TXNID_RE: /^[A-Za-z0-9_-]{1,25}$/,
+  TICKET_CODE_RE: /^[A-Za-z0-9_-]{24}$/
+};

@@ -3,10 +3,15 @@ const express = require('express');
 const cors = require('cors');
 const env = require('./config/env');
 const routes = require('./routes');
+const payuCallbacks = require('./routes/payu-callbacks');
 const { HttpError } = require('./utils/errors');
 
 const app = express();
 app.disable('x-powered-by');
+app.set('trust proxy', 1); // Railway / Vercel sit behind a proxy
+
+// PayU's surl/furl: posted from PayU's page, so they skip the CORS check below.
+app.use('/api/payu', payuCallbacks);
 
 // Only the frontend's own addresses may call the API from a browser (set ALLOWED_ORIGINS).
 app.use(cors({
@@ -15,7 +20,7 @@ app.use(cors({
     cb(new HttpError(403, 'origin not allowed'));
   },
   methods: ['GET', 'POST'],
-  allowedHeaders: ['Content-Type']
+  allowedHeaders: ['Content-Type', 'Authorization', 'X-Scanner-Key']
 }));
 app.use(express.json({ limit: '10kb' }));
 
