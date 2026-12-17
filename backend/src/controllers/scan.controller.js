@@ -36,6 +36,7 @@ const lookup = wrap(async (req, res) => {
     valid: t.status === 'valid',
     ticket_id: t.id,
     status: t.status,
+    role: t.role,
     pass: { id: t.pass_id, title: t.pass_title },
     events: t.events,
     name: t.full_name,

@@ -78,11 +78,12 @@ create table if not exists payment_attempts (
 );
 create index if not exists payment_attempts_order_idx on payment_attempts (order_id);
 
--- 7. One ticket per paid order. The QR code holds only `code`.
+-- 7. Tickets: one for the captain (who paid) and one for each team member
+--    who accepted. The QR code holds only `code`.
 create table if not exists tickets (
   id             text primary key,         -- e.g. AN27T-4M8QZ2KD (printed on the ticket)
   code           text not null unique,     -- long random secret inside the QR
-  order_id       text not null unique references orders (id),
+  order_id       text not null references orders (id),
   user_id        uuid not null,
   email          text not null,
   full_name      text not null,
@@ -96,6 +97,25 @@ create table if not exists tickets (
 );
 create index if not exists tickets_email_idx on tickets (lower(email));
 create index if not exists tickets_pass_idx on tickets (pass_id);
+
+-- Teams (added later): one ticket per person per order, with a role.
+alter table tickets add column if not exists role text not null default 'captain' check (role in ('captain', 'member'));
+alter table tickets drop constraint if exists tickets_order_id_key;
+create unique index if not exists tickets_order_email_key on tickets (order_id, email);
+create index if not exists tickets_user_idx on tickets (user_id);
+
+-- 7b. Team requests. The captain (who paid the order) invites up to 3 people
+--     by their Google email. They accept in the app after signing in.
+create table if not exists team_members (
+  order_id      text not null references orders (id),
+  email         text not null,             -- lower-case Google email that was invited
+  user_id       uuid,                      -- set when they accept
+  status        text not null default 'invited' check (status in ('invited', 'accepted', 'declined', 'removed')),
+  invited_at    timestamptz not null default now(),
+  responded_at  timestamptz,
+  primary key (order_id, email)
+);
+create index if not exists team_members_email_idx on team_members (email);
 
 -- 8. Who may enter which event (for the CTF site and other checks later).
 --    Example: select 1 from event_access where email = lower('a@gmail.com') and event_id = 'capture-the-flag';

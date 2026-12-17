@@ -2,8 +2,9 @@
    Passes, orders and tickets for the signed-in player.
    GET  /api/passes              the 4 passes, prices and their events (public)
    POST /api/orders              { pass_id } → an order to pay (signed in, profile saved)
-   GET  /api/me/orders           my orders and tickets
-   GET  /api/tickets/:order_id   my ticket with its QR code (only once paid)
+   GET  /api/me/orders           my orders
+   GET  /api/me/tickets          my valid tickets (as captain or team member)
+   GET  /api/tickets/:order_id   my ticket for that order, with its QR code and team
    ================================================================== */
 const env = require('../config/env');
 const auth = require('../services/auth.service');
@@ -31,7 +32,9 @@ const createOrder = wrap(async (req, res) => {
   if (!profile) throw new HttpError(400, 'please complete your profile (name, college, phone) first');
   await store.upsertParticipant(user, profile);
 
-  if (await store.hasPaidPass(user.id, pass.id)) throw new HttpError(409, 'you already have this pass');
+  if (await store.hasPaidPass(user.id, pass.id) || await store.holdsPass(user.email, pass.id)) {
+    throw new HttpError(409, 'you already have this pass');
+  }
 
   const order = (await store.findReusableOrder(user.id, pass)) || (await store.createOrder(user, pass));
   console.log('[orders] ready', { order_id: order.id, pass_id: pass.id, status: order.status });
@@ -43,22 +46,31 @@ const myOrders = wrap(async (req, res) => {
   res.json({ orders: await store.listOrdersForUser(user.id) });
 });
 
+const myTickets = wrap(async (req, res) => {
+  const user = await auth.requireUser(req);
+  res.set('Cache-Control', 'no-store');
+  res.json({ tickets: await store.listMyTickets(user.id) });
+});
+
 const ticket = wrap(async (req, res) => {
   const user = await auth.requireUser(req);
   const orderId = String(req.params.order_id || '');
   if (!ORDER_ID_RE.test(orderId)) throw new HttpError(400, 'order_id: invalid');
   const order = await store.getOrder(orderId);
-  if (!order || order.user_id !== user.id) throw new HttpError(404, 'order not found');
-  if (order.status !== 'paid') {
+  if (!order) throw new HttpError(404, 'order not found');
+  const isCaptain = order.user_id === user.id;
+  if (isCaptain && order.status !== 'paid') {
     return res.status(409).json({ error: 'payment not confirmed yet', status: order.status });
   }
-  const t = await store.getTicketByOrder(orderId);
+  const t = await store.getTicketForUser(orderId, user.id);
   if (!t) throw new HttpError(404, 'ticket not found');
+  const team = await store.getTeam(orderId);
   res.set('Cache-Control', 'no-store');
   res.json({
     ticket_id: t.id,
     order_id: t.order_id,
     status: t.status,
+    role: t.role,
     pass: { id: t.pass_id, title: t.pass_title },
     events: t.events,
     name: t.full_name,
@@ -66,8 +78,17 @@ const ticket = wrap(async (req, res) => {
     email: t.email,
     amount: order.amount,
     issued_at: t.created_at,
-    qr: await ticketQr(t.code)
+    qr: t.status === 'valid' ? await ticketQr(t.code) : null,
+    team: {
+      max: store.TEAM_MAX,
+      captain: { name: team.full_name, college: team.college },
+      members: team.members.map(m => ({
+        email: m.email,
+        name: m.full_name || null,
+        status: m.status // invited | accepted
+      }))
+    }
   });
 });
 
-module.exports = { list, createOrder, myOrders, ticket };
+module.exports = { list, createOrder, myOrders, myTickets, ticket };

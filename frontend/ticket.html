@@ -83,12 +83,26 @@ small.hint{font:14px var(--sans);letter-spacing:0;color:var(--muted)}
 .ticket details{text-align:left;font:18px var(--vt);color:var(--silver2)}
 .ticket summary{cursor:pointer;font:9px var(--px);letter-spacing:.08em;color:var(--muted)}
 .ticket .row{justify-content:center;margin-top:20px}
+
+.team{text-align:left;margin:22px 0 0;padding:18px 0 0;border-top:2px dashed var(--line)}
+.team .kicker{margin:0 0 10px}
+.tlist{list-style:none;margin:0 0 14px;padding:0;display:grid;gap:8px}
+.tlist li{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px;border:2px solid var(--line);font:19px var(--vt)}
+.tlist li b{flex:1 1 160px;font-weight:400;word-break:break-all}
+.tlist .tag{font:8px var(--px);letter-spacing:.08em;padding:5px 7px;border:2px solid var(--silver3);color:var(--silver2)}
+.tlist .tag.ok{border-color:var(--mint);color:var(--mint)}
+.tlist .tag.wait{border-color:#7a6233;color:#ffd27a}
+.tlist button{font:8px var(--px);letter-spacing:.08em;background:none;border:2px solid var(--silver3);color:var(--silver2);padding:5px 7px;cursor:pointer}
+.tlist button:hover{border-color:var(--red);color:var(--red)}
+.invite{display:flex;gap:10px;flex-wrap:wrap}
+.invite input{flex:1 1 220px}
+.invite .pbtn{flex:0 0 auto;padding:14px 16px}
 @media print{
   body{background:#fff;color:#000}
   .no-print{display:none !important}
   .box{box-shadow:none;border-color:#000;background:#fff}
   .ticket h1,.ticket .kicker{color:#000}
-  .ticket dd,.ticket details{color:#000}
+  .ticket dd,.ticket details,.tlist li{color:#000}
 }
 </style>
 </head>
@@ -126,9 +140,19 @@ small.hint{font:14px var(--sans);letter-spacing:0;color:var(--muted)}
       <dt>NAME</dt><dd id="tName"></dd>
       <dt>COLLEGE</dt><dd id="tCollege"></dd>
       <dt>GMAIL</dt><dd id="tEmail"></dd>
-      <dt>AMOUNT PAID</dt><dd id="tAmount"></dd>
+      <dt>PAYMENT</dt><dd id="tAmount"></dd>
     </dl>
     <details open><summary>EVENTS ON THIS PASS</summary><ul id="tEvents"></ul></details>
+    <section class="team" id="tTeam">
+      <p class="kicker">// TEAM <span id="tCount"></span></p>
+      <ul class="tlist" id="tMembers"></ul>
+      <form class="invite no-print" id="inviteForm" hidden novalidate>
+        <input type="email" id="inviteEmail" maxlength="120" placeholder="friend's Google email" autocomplete="off" aria-label="Friend's Google email">
+        <button class="pbtn mint" type="submit" id="btnInvite">SEND REQUEST</button>
+      </form>
+      <p class="msg" id="teamMsg" role="status" hidden></p>
+      <p class="note no-print" id="teamNote"></p>
+    </section>
     <p class="note">Show this QR code at the help desk on Day 1. Do not share it: anyone with this QR can use your ticket.</p>
     <div class="row no-print">
       <button class="pbtn mint" type="button" onclick="window.print()">PRINT / SAVE AS PDF</button>
@@ -181,17 +205,69 @@ small.hint{font:14px var(--sans);letter-spacing:0;color:var(--muted)}
     broken((r.data && r.data.error ? r.data.error : 'Could not load the ticket') + '.');
   }
 
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  function teamMsg(text, kind) { const m = $('teamMsg'); m.textContent = text || ''; m.className = 'msg ' + (kind || ''); m.hidden = !text; }
+
+  function renderTeam(t) {
+    const team = t.team, captain = t.role === 'captain';
+    const used = 1 + team.members.length;
+    $('tCount').textContent = '· ' + used + ' / ' + team.max;
+    const rows = [`<li><b>★ ${esc(team.captain.name)}</b><span class="tag ok">CAPTAIN</span></li>`];
+    team.members.forEach(m => {
+      const ok = m.status === 'accepted';
+      rows.push(`<li><b>${esc(m.name || m.email)}${m.name ? ' · ' + esc(m.email) : ''}</b>
+        <span class="tag ${ok ? 'ok' : 'wait'}">${ok ? '✓ VERIFIED' : 'WAITING'}</span>
+        ${captain && t.status === 'valid' ? `<button type="button" class="no-print" data-remove="${esc(m.email)}">${ok ? 'REMOVE' : 'CANCEL'}</button>` : ''}</li>`);
+    });
+    $('tMembers').innerHTML = rows.join('');
+    $('inviteForm').hidden = !(captain && t.status === 'valid' && used < team.max);
+    $('teamNote').textContent = captain
+      ? (used < team.max ? 'Add up to ' + (team.max - 1) + ' friends. They see your request after signing in with that Google account, and get their own QR when they accept.' : 'Your team is full.')
+      : 'You are in this team. Your QR is your own entry pass.';
+  }
+
+  async function teamAction(path, body, okText) {
+    teamMsg('');
+    const r = await Api.call('/api/teams/' + encodeURIComponent(orderId) + path, {method: 'POST', body: body});
+    if (!r.ok) { teamMsg(String((r.data && r.data.error) || 'Something went wrong').toUpperCase(), 'err'); return false; }
+    const again = await Api.call('/api/tickets/' + encodeURIComponent(orderId));
+    if (again.ok) render(again.data);
+    teamMsg(okText, 'ok');
+    return true;
+  }
+
+  $('inviteForm').onsubmit = async e => {
+    e.preventDefault();
+    const email = $('inviteEmail').value.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return teamMsg('ENTER A VALID GOOGLE EMAIL', 'err');
+    const b = $('btnInvite'); b.disabled = true; b.textContent = 'SENDING…';
+    const ok = await teamAction('/invite', {email: email}, '✓ REQUEST SENT. ASK YOUR FRIEND TO SIGN IN AND ACCEPT IT.');
+    b.disabled = false; b.textContent = 'SEND REQUEST';
+    if (ok) $('inviteEmail').value = '';
+  };
+
+  $('tMembers').addEventListener('click', async e => {
+    const btn = e.target.closest('[data-remove]');
+    if (!btn) return;
+    if (!confirm('Remove ' + btn.dataset.remove + ' from your team? Their QR will stop working.')) return;
+    btn.disabled = true;
+    await teamAction('/remove', {email: btn.dataset.remove}, '✓ REMOVED');
+  });
+
   function render(t) {
     $('tPass').textContent = t.pass.title;
-    $('tQr').src = t.qr;
+    if (t.qr) { $('tQr').src = t.qr; $('tQr').hidden = false; } else { $('tQr').hidden = true; }
     $('tId').textContent = t.ticket_id;
     $('tName').textContent = t.name;
     $('tCollege').textContent = t.college;
     $('tEmail').textContent = t.email;
-    $('tAmount').textContent = '₹' + Number(t.amount).toLocaleString('en-IN', {maximumFractionDigits: 2});
+    $('tAmount').textContent = t.role === 'captain'
+      ? '₹' + Number(t.amount).toLocaleString('en-IN', {maximumFractionDigits: 2})
+      : 'PAID BY TEAM CAPTAIN';
     const ul = $('tEvents'); ul.textContent = '';
     t.events.forEach(e => { const li = document.createElement('li'); li.textContent = e.title; ul.appendChild(li); });
     if (t.status !== 'valid') $('tPass').textContent += ' · ' + String(t.status).toUpperCase();
+    renderTeam(t);
     show('vTicket');
   }
 

@@ -91,6 +91,12 @@ main.wide-main{max-width:980px;display:grid;gap:26px}
 .mrow b{font:10px var(--px);flex:1 1 160px}
 .mrow span{font:18px var(--vt);color:var(--silver2)}
 .mrow em{font:9px var(--px);font-style:normal;color:var(--mint)}
+.invbox{border-color:var(--mint)}
+.inv{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:12px 14px;border:2px solid var(--line)}
+.inv + .inv{margin-top:10px}
+.inv p{flex:1 1 220px;margin:0;font:19px/1.3 var(--vt)}
+.inv p b{font:10px/1.8 var(--px);display:block;color:var(--mint)}
+.inv .pbtn{padding:12px 14px;font-size:9.5px}
 </style>
 </head>
 <body>
@@ -117,6 +123,12 @@ main.wide-main{max-width:980px;display:grid;gap:26px}
   </div>
 
   <div id="vPasses" hidden>
+    <div class="box invbox" id="invBox" hidden>
+      <p class="kicker">// TEAM REQUESTS</p>
+      <div id="invList"></div>
+      <p class="msg" id="invMsg" role="status" hidden></p>
+    </div>
+
     <div class="box">
       <p class="kicker">// CHOOSE YOUR PASS</p>
       <h1>Astranova 2K27 passes</h1>
@@ -166,12 +178,15 @@ main.wide-main{max-width:980px;display:grid;gap:26px}
     if (!prof.data) return show('vNoProfile');
     $('who').textContent = prof.data.full_name + ' · ' + prof.data.college + ' · ' + (user.email || '');
 
-    const [passes, mine] = await Promise.all([Api.call('/api/passes', {auth: false}), Api.call('/api/me/orders')]);
+    const [passes, mine, invites] = await Promise.all([
+      Api.call('/api/passes', {auth: false}), Api.call('/api/me/tickets'), Api.call('/api/me/invites')
+    ]);
     if (!passes.ok) { $('brokenMsg').textContent = (passes.data.error || 'Could not load passes') + '.'; return show('vBroken'); }
     $('testBar').hidden = passes.data.mode !== 'test';
 
     const picked = q.get('pass') || '';
-    const paid = new Set(((mine.ok && mine.data.orders) || []).filter(o => o.status === 'paid').map(o => o.pass_id));
+    const tickets = (mine.ok && mine.data.tickets) || [];
+    const paid = new Set(tickets.map(t => t.pass_id));
     $('passGrid').innerHTML = passes.data.passes.map(p => `
       <article class="passcard${p.id === picked ? ' pick' : ''}">
         <h3>${esc(p.title)}</h3>
@@ -183,7 +198,8 @@ main.wide-main{max-width:980px;display:grid;gap:26px}
           : `<button class="pbtn mint" type="button" data-pass="${esc(p.id)}">PAY ${rupees(p.amount)}</button>`}
       </article>`).join('');
 
-    renderMine(mine.ok ? mine.data.orders : []);
+    renderMine(tickets);
+    renderInvites((invites.ok && invites.data.invites) || []);
     show('vPasses');
     const pickEl = document.querySelector('.passcard.pick');
     if (pickEl) pickEl.scrollIntoView({block: 'center'});
@@ -192,14 +208,37 @@ main.wide-main{max-width:980px;display:grid;gap:26px}
     if (location.search) history.replaceState(null, '', location.pathname);
   }
 
-  function renderMine(orders) {
-    const list = (orders || []).filter(o => o.status === 'paid' && o.ticket_id);
+  function renderMine(list) {
     $('mineBox').hidden = !list.length;
-    $('mine').innerHTML = list.map(o => `
-      <a class="mrow" href="ticket.html?order_id=${encodeURIComponent(o.id)}">
-        <b>${esc(o.pass_title)}</b><span>${esc(o.ticket_id)}</span><em>VIEW TICKET ▶</em>
+    $('mine').innerHTML = list.map(t => `
+      <a class="mrow" href="ticket.html?order_id=${encodeURIComponent(t.order_id)}">
+        <b>${esc(t.pass_title)}</b><span>${esc(t.ticket_id)} · ${t.role === 'captain' ? 'CAPTAIN' : 'TEAM MEMBER'}</span><em>VIEW TICKET ▶</em>
       </a>`).join('');
   }
+
+  function renderInvites(list) {
+    $('invBox').hidden = !list.length;
+    $('invList').innerHTML = list.map(i => `
+      <div class="inv">
+        <p><b>${esc(i.pass_title)}</b>${esc(i.captain_name)} (${esc(i.captain_college)}) invited you to join their team.</p>
+        <button class="pbtn mint" type="button" data-accept="${esc(i.order_id)}">ACCEPT</button>
+        <button class="pbtn ghost" type="button" data-decline="${esc(i.order_id)}">DECLINE</button>
+      </div>`).join('');
+  }
+
+  $('invList').addEventListener('click', async e => {
+    const a = e.target.closest('[data-accept]'), d = e.target.closest('[data-decline]');
+    if (!a && !d) return;
+    const id = (a || d).dataset[a ? 'accept' : 'decline'];
+    $('invList').querySelectorAll('button').forEach(b => { b.disabled = true; });
+    const r = await Api.call('/api/teams/' + encodeURIComponent(id) + (a ? '/accept' : '/decline'), {method: 'POST'});
+    if (r.ok && a) { location.href = 'ticket.html?order_id=' + encodeURIComponent(id); return; }
+    if (r.ok) { location.reload(); return; }
+    const m = $('invMsg');
+    m.textContent = String((r.data && r.data.error) || 'Something went wrong').toUpperCase();
+    m.className = 'msg err'; m.hidden = false;
+    $('invList').querySelectorAll('button').forEach(b => { b.disabled = false; });
+  });
 
   $('passGrid').addEventListener('click', async e => {
     const btn = e.target.closest('[data-pass]');

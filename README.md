@@ -64,7 +64,8 @@ Never put the key or salt in a file, in the frontend, or in a chat. To go live: 
 | `participants` | Copy of the player's profile (Google user id, Gmail, name, college, phone) |
 | `orders` | One person buying one pass: amount, status `pending` / `paid` / `failed`, latest PayU `txnid` |
 | `payment_attempts` | Every try to pay (a retry gets a new `txnid`) |
-| `tickets` | One per paid order: ticket id, secret QR code, holder details, pass |
+| `tickets` | One for the captain and one for each team member who accepted: ticket id, secret QR code, holder details, pass, role |
+| `team_members` | Team requests: Google email, status `invited` / `accepted` / `declined` / `removed` |
 | `event_access` (view) | Gmail → events allowed, from valid tickets |
 
 Who may enter the CTF (for the CTF site later):
@@ -73,6 +74,14 @@ select email, full_name, college from event_access where event_id = 'capture-the
 -- one person:
 select exists (select 1 from event_access where email = lower('someone@gmail.com') and event_id = 'capture-the-flag');
 ```
+
+### Teams (up to 4 people, one payment)
+
+1. The captain pays for a pass, then opens the ticket and adds up to 3 friends by their **Google email**.
+2. The friend signs in with that Google account. The request shows on `passes.html` → **ACCEPT** or **DECLINE**.
+3. On accept the friend gets their **own ticket and QR** (no payment) and appears in `event_access`.
+4. The captain can cancel a waiting request or remove a member; the removed member's QR stops working.
+   A person can hold only one ticket per pass (their own or through one team).
 
 ### PayU API routes
 
@@ -83,8 +92,13 @@ select exists (select 1 from event_access where email = lower('someone@gmail.com
 | `POST /api/payu/initiate` | `{ order_id }` → `{ action, params }`; the page posts these to PayU as a form |
 | `POST /api/payu/success`, `/api/payu/failure` | PayU's surl / furl (called by PayU through the browser) |
 | `GET /api/payu/verify/:order_id` | Asks PayU's Verify Payment API; settles a stuck order |
-| `GET /api/me/orders` | My orders and ticket ids |
-| `GET /api/tickets/:order_id` | My ticket with its QR (PNG data URL) once paid |
+| `GET /api/me/orders` | My orders |
+| `GET /api/me/tickets` | My valid tickets (captain or team member) |
+| `GET /api/me/invites` | Team requests waiting for me |
+| `POST /api/teams/:order_id/invite` | `{ email }` captain sends a request |
+| `POST /api/teams/:order_id/remove` | `{ email }` captain cancels a request or removes a member |
+| `POST /api/teams/:order_id/accept` / `decline` | The invited person answers |
+| `GET /api/tickets/:order_id` | My ticket for that order with its QR (PNG data URL) and the team list |
 | `GET /api/scan/:code` | For the scanner later: header `X-Scanner-Key`; `:code` is what the QR holds |
 
 The QR holds only `ASTRANOVA27:<random code>`. The scanner sends it to `/api/scan/…` to see who it belongs to.
