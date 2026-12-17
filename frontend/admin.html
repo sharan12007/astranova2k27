@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&family=Chakra+Petch:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/app.css?v=20261218b">
 <style>
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px}
 .stat{border:2px solid var(--line);padding:12px}
@@ -98,10 +98,10 @@
 </main>
 
 <script src="js/vendor/supabase-2.120.0.js"></script>
-<script src="js/config.js"></script>
-<script src="js/auth.js"></script>
-<script src="js/astra-api.js"></script>
-<script src="js/astra-ui.js"></script>
+<script src="js/config.js?v=20261218b"></script>
+<script src="js/auth.js?v=20261218b"></script>
+<script src="js/astra-api.js?v=20261218b"></script>
+<script src="js/astra-ui.js?v=20261218b"></script>
 <script>
 (function () {
   'use strict';
@@ -223,7 +223,7 @@
   document.querySelectorAll('[data-switch]').forEach(b => b.onclick = async () => { await A.signOut(); location.href = 'profile.html?next=' + page; });
   A.getUser().then(u => document.querySelectorAll('[data-signout]').forEach(a => { a.hidden = !u; }));
   A.getUser().then(u => document.querySelectorAll('[data-signed-as]').forEach(p => { p.textContent = u ? 'Signed in as ' + u.email + ' on ' + location.host + '.' : 'Not signed in on ' + location.host + '.'; }));
-  A.staffInfo().then(s => {
+  (A.staffInfo ? A.staffInfo() : Promise.resolve(null)).then(s => {
     document.querySelectorAll('[data-admin]').forEach(a => { a.hidden = !(s && s.role === 'admin'); });
     document.querySelectorAll('[data-judge]').forEach(a => { a.hidden = !(s && (s.role === 'admin' || (s.events || []).some(e => e.can_judge))); });
   });

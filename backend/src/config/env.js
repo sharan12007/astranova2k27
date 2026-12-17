@@ -19,9 +19,14 @@ function read(name) {
   return v && String(v).trim() ? String(v).trim() : '';
 }
 
+// The website's own address is always allowed, so a missing or old ALLOWED_ORIGINS
+// value can never lock the real site out of the API.
+const SITE_ORIGINS = ['https://astranova2k27.com', 'https://www.astranova2k27.com'];
+
 function allowedOrigins() {
   const list = read('ALLOWED_ORIGINS');
-  return list ? list.split(',').map(s => s.trim().replace(/\/+$/, '')).filter(Boolean) : DEFAULT_ORIGINS;
+  const extra = list ? list.split(',').map(s => s.trim().replace(/\/+$/, '')).filter(Boolean) : DEFAULT_ORIGINS;
+  return [...new Set(SITE_ORIGINS.concat(extra))];
 }
 
 /* ---------------- PayU (hosted checkout) ---------------- */
