@@ -111,7 +111,7 @@ export function initArcade(ctx) {
 
     btn.addEventListener('click', () => over ? start() : toggle());
     addEventListener('keydown', e => {
-      if ($('#reg').classList.contains('open')) return;
+      const dlg = $('#evd'); if (dlg && dlg.classList.contains('open')) return; // event briefing open: keys are for the dialog
       const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
       const r = cab.getBoundingClientRect(), onScreen = r.top < innerHeight && r.bottom > 0;
       if (!onScreen || !state.started) return;

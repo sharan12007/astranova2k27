@@ -31,6 +31,8 @@ export interface AstraEvent {
   about: string[];
   rounds?: EventRound[];
   rulesTitle?: string;
+  /** subject areas, shown as a TOPICS list in the briefing */
+  topics?: [string, string][];
   rules?: (string | [string, string])[];
   example?: [string, string];
   judge?: string;
@@ -117,11 +119,12 @@ export const EVENTS: AstraEvent[] = [
    rules:['The workshop topic and resource person will be announced in due course.']},
 
   {id:'capture-the-flag', c:'tech', i:'flag', t:'CAPTURE THE FLAG',
-   d:'Solve security puzzles in reverse engineering, forensics and binary exploitation to uncover hidden flags.',
+   d:'Hack, crack and decode your way to the top: security puzzles across 12 domains, each hiding a flag worth points.',
    team:'TEAM 2–3', when:'DAY 2 · 09 JAN 2027 · 10:00 AM-1:10 PM', where:'LAB', platform:'CTFd',
-   about:['A jeopardy-style cybersecurity contest: teams solve security puzzles to uncover hidden flags in reverse engineering, data forensics and binary exploitation.', 'It runs on a campus CTFd server, in a safe and controlled environment.'],
-   rounds:[{n:'ROUND 1 · 1.5 HOURS', when:'10:00-11:30 AM · ALL TEAMS'}, {n:'ROUND 2 · 1.5 HOURS', when:'11:40 AM-1:10 PM · TOP 10 TEAMS'}],
-   rules:[['Categories', 'Reverse Engineering, Data Forensics and Binary Exploitation.'], 'Flag format: ASTRA{...}. Each challenge has one hint, costing 20% of its points.', 'Attack only the challenge files and servers. Do not share flags or hints.', 'Internet allowed for documentation and tools; AI chatbots are not.'],
+   about:['Hack, crack and decode your way to the top. Teams solve security puzzles across 12 domains, and each solved challenge hides a secret flag worth points.', 'Every challenge is original, built just for Astranova 2K27, so the answers aren\u2019t online.'],
+   rounds:[{n:'ROUND 1 · QUALIFIER · 1.5 HOURS', when:'10:00-11:30 AM · ALL TEAMS', p:'Easy and medium challenges.'}, {n:'ROUND 2 · 1.5 HOURS', when:'11:40 AM-1:10 PM · TOP 10 TEAMS', p:'Medium and hard challenges.'}],
+   topics:[['Web Exploitation', 'find and exploit flaws in live web apps.'], ['Cryptography', 'break ciphers, weak keys and broken encryption.'], ['Forensics', 'dig hidden evidence out of files, disks and logs.'], ['Steganography', 'uncover secrets hidden inside images and audio.'], ['Network Analysis', 'read captured traffic to trace what happened.'], ['Reverse Engineering', 'take programs apart to learn their secrets.'], ['Binary Exploitation (Pwn)', 'exploit memory bugs in running services.'], ['OSINT', 'follow digital footprints to find hidden information.'], ['Linux', 'navigate, search and escalate inside a Linux system.'], ['Programming', 'write fast scripts to beat timed algorithm challenges.'], ['Mobile Security', 'analyse Android apps for hidden keys and logic.'], ['Miscellaneous', 'puzzles, sandboxes and curveballs that fit nowhere else.']],
+   rules:['Flag format: ASTRA{...}. Each challenge has one hint, costing 20% of its points.', 'Attack only the challenge files and servers. Do not share flags or hints.', 'Internet allowed for documentation and tools; AI chatbots are not.', 'Runs on a campus CTFd server, in a safe and controlled environment.'],
    judge:'Ranked on points, with ties broken by the time of the last correct flag. Round 2 starts from zero.'},
 
   {id:'comic-codex', c:'tech', i:'book', t:'COMIC CODE',
