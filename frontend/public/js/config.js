@@ -18,6 +18,8 @@
   }
   window.ASTRA_CONFIG = {
     siteOrigin: local ? location.origin : SITE,
+    // Hackathon Round 1 submission site (its own Railway service). Shown only to Hackathon Pass teams.
+    hackathonUrl: 'https://hackathon.astranova2k27.com',
     apiBase: local ? 'http://localhost:4000' : 'https://lucky-vibrancy-production-d01a0fc2.up.railway.app',
     supabaseUrl: 'https://nasvvqpfdhkjzovettlv.supabase.co',
     supabaseKey: 'sb_publishable_y04IyRa4G5uK9K2YIdtqKg_b0X2knnD'

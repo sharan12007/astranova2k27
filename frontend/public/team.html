@@ -102,6 +102,7 @@
       <p class="kicker">// PASSES</p>
       <div class="chips" id="passList"></div>
       <p class="hint no-print" id="passNote"></p>
+      <p class="no-print" id="hackRow" hidden><a class="pbtn mint" id="hackLink" href="https://hackathon.astranova2k27.com">▶ HACKATHON ROUND 1 · SUBMIT</a></p>
     </div>
 
     <div class="box">
@@ -121,7 +122,7 @@
 </main>
 
 <script src="js/vendor/supabase-2.120.0.js"></script>
-<script src="js/config.js?v=20261218d"></script>
+<script src="js/config.js?v=20261218h"></script>
 <script src="js/auth.js?v=20261218d"></script>
 <script src="js/astra-api.js?v=20261218d"></script>
 <script src="js/astra-ui.js?v=20261218d"></script>
@@ -218,6 +219,8 @@
 
     // passes
     $('passList').innerHTML = v.passes.map(x => `<span class="chip">${esc(x.title)}</span>`).join('');
+    $('hackRow').hidden = !v.passes.some(x => x.id === 'hackathon');
+    $('hackLink').href = (window.ASTRA_CONFIG && ASTRA_CONFIG.hackathonUrl) || 'https://hackathon.astranova2k27.com';
     $('passNote').innerHTML = canEdit() ? 'Want more events? <a href="passes.html">Add another pass</a>: it joins this team and this QR.' : '';
 
     // planner
