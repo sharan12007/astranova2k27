@@ -54,13 +54,6 @@ export function Events() {
             ))}
           </div>
         </div>
-        <p className="lead ev-intro">
-          Astranova 2K27 is a two‑day national level technical symposium at Coimbatore Institute of Technology (CIT),
-          Coimbatore, on 8–9 January 2027, open to UG and PG students from all disciplines. Missions include the
-          Hackathon, Paper Presentation, Competitive Programming, Capture The Flag, Syntax Speedway, Imposter: Code,
-          Bomb Diffuse, Comic Code, Craziest Website Wins and a hands‑on Workshop, plus non‑technical games: Anime Quiz,
-          Carrom, Sync And Conquer, IPL Auction, Escape Room, Guess The Object and Blindfold Maze.
-        </p>
         <div className="grid" id="evGrid">
           {EVENTS.map((e, n) => (
             <EventCard e={e} n={n} key={e.id} />
