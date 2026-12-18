@@ -47,7 +47,7 @@
     <div class="box" id="hackBox" hidden>
       <p class="kicker">// HACKATHON · ROUND 1 · ONLINE</p>
       <p>Your team has the Hackathon Pass. Problem statements and submissions (live link, GitHub repo, PPT) are on the hackathon site: 3 Jan 2027, 9:00 AM to 9:00 PM IST.</p>
-      <a class="pbtn mint" id="hackLink" href="https://hackathon.astranova2k27.com">▶ OPEN HACKATHON ROUND 1</a>
+      <a class="pbtn mint" id="hackLink" href="https://astrahack-27-master-production.up.railway.app">▶ OPEN HACKATHON ROUND 1</a>
     </div>
 
     <div class="box" id="teamsBox" hidden>
@@ -75,7 +75,7 @@
 </main>
 
 <script src="js/vendor/supabase-2.120.0.js"></script>
-<script src="js/config.js?v=20261218h"></script>
+<script src="js/config.js?v=20261218i"></script>
 <script src="js/auth.js?v=20261218d"></script>
 <script src="js/astra-api.js?v=20261218d"></script>
 <script src="js/astra-ui.js?v=20261218d"></script>
@@ -131,7 +131,7 @@
 
     $('teamsBox').hidden = !teams.length;
     $('hackBox').hidden = !teams.some(t => (t.pass_ids || []).includes('hackathon'));
-    $('hackLink').href = (window.ASTRA_CONFIG && ASTRA_CONFIG.hackathonUrl) || 'https://hackathon.astranova2k27.com';
+    $('hackLink').href = (window.ASTRA_CONFIG && ASTRA_CONFIG.hackathonUrl) || 'https://astrahack-27-master-production.up.railway.app';
     $('teamList').innerHTML = teams.map(t => `
       <a class="mrow" href="team.html?team_id=${encodeURIComponent(t.id)}">
         <b>${esc(t.name)}</b><span>${esc(t.passes || 'NO PASS YET')} · ${t.role === 'captain' ? 'CAPTAIN' : 'MEMBER'}</span><em>OPEN TEAM ▶</em>
