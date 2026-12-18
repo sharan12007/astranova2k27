@@ -93,7 +93,8 @@
     }
     $('meLine').textContent = r.data.email;
     $('pick').innerHTML = events.flatMap(e => e.rounds.map(rd => `<option value="${esc(e.id)}|${rd.round_no}">${esc(e.title)} · ${esc(rd.name)}</option>`)).join('');
-    const saved = store.get('astra_results_pick');
+    const wanted = new URLSearchParams(location.search).get('pick');
+    const saved = (wanted && [...$('pick').options].some(o => o.value === wanted)) ? wanted : store.get('astra_results_pick');
     if (saved && [...$('pick').options].some(o => o.value === saved)) $('pick').value = saved;
     show('vMain');
     await load();
@@ -117,7 +118,7 @@
     $('empty').hidden = !!d.entries.length;
     $('rows').innerHTML = d.entries.map(e => `<tr>
       <td>${esc(e.team_name)}<br><span class="hint">${esc(e.team_id)}${e.label !== 'A' ? ' · ENTRY ' + esc(e.label) : ''}</span></td>
-      <td>${e.members.map(esc).join('<br>')}</td>
+      <td>${e.members.map(esc).join('<br>')}${e.submission ? `<br><span class="hint">${esc(e.submission.project_title)} · ${[['LIVE', e.submission.live_url], ['GITHUB', e.submission.repo_url], ['PPT', e.submission.ppt_url]].filter(x => /^https?:\/\//i.test(x[1] || '')).map(x => `<a href="${esc(x[1])}" target="_blank" rel="noopener noreferrer">${x[0]}</a>`).join(' · ')}</span>` : e.submission === null ? '<br><span class="tag wait">NOT SUBMITTED</span>' : ''}</td>
       <td>${e.checked_in_at ? esc(time(e.checked_in_at)) : '—'}</td>
       <td><div class="rbtns">
         ${['qualified', 'not_qualified', 'disqualified'].map(k => `<button class="small-btn${e.result === k ? ' on' + (k !== 'qualified' ? ' x' : '') : ''}" type="button" data-entry="${esc(e.id)}" data-result="${k}">${LABEL[k]}</button>`).join('')}

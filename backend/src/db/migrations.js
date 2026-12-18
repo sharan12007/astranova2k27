@@ -177,7 +177,34 @@ const MIGRATIONS = [
       }
       await c.query(`update pass_types set active = false where id = 'flagship'`);
     }
+  },
+  {
+    version: 5,
+    name: 'hackathon Round 1 tables (shared with the hackathon site) and its switches',
+    async run(c) {
+      await c.query(`
+        create table if not exists hackathon_submissions (
+          team_id             text primary key references teams (id) on delete cascade,
+          statement_id        text not null,
+          statement_title     text not null,
+          project_title       text not null,
+          live_url            text not null,
+          repo_url            text not null,
+          ppt_url             text not null,
+          submitted_by        text not null,
+          first_submitted_at  timestamptz not null default now(),
+          updated_at          timestamptz not null default now(),
+          edits               integer not null default 0,
+          sheet_synced_at     timestamptz
+        );
+        create table if not exists hackathon_state (
+          key         text primary key,
+          value       text not null,
+          updated_at  timestamptz not null default now()
+        );`);
+    }
   }
+
 ];
 
 async function runMigrations(client) {

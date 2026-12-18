@@ -8,11 +8,14 @@
    DELETE /api/admin/staff/:email
    GET    /api/admin/teams            every team, captain contact, planner progress
    GET    /api/admin/export.csv?event_id=   team lists per event (for the desk)
+   GET    /api/admin/hackathon              Hackathon Round 1: switches, counts, submissions
+   POST   /api/admin/hackathon              { action: submit_mode|statements_mode|sync|publish, value }
    ================================================================== */
 const db = require('../db');
 const staffSvc = require('../services/staff.service');
 const teams = require('../services/teams.service');
 const { HttpError } = require('../utils/errors');
+const hackathon = require('../services/hackathon.service');
 
 const wrap = fn => (req, res, next) => fn(req, res, next).catch(next);
 
@@ -107,4 +110,21 @@ const exportCsv = wrap(async (req, res) => {
   res.send('\ufeff' + lines.join('\r\n'));
 });
 
-module.exports = { overview, listStaff, saveStaff, deleteStaff, teamList, exportCsv };
+const hackathonView = wrap(async (req, res) => {
+  await staffSvc.requireAdmin(req);
+  res.set('Cache-Control', 'no-store');
+  res.json(await hackathon.summary());
+});
+
+const hackathonAct = wrap(async (req, res) => {
+  const ctx = await staffSvc.requireAdmin(req);
+  const b = req.body || {};
+  const action = String(b.action || '');
+  const value = typeof b.value === 'boolean' ? b.value : String(b.value == null ? '' : b.value);
+  await hackathon.act(ctx, action, value);
+  await staffSvc.audit(ctx.user.email, 'hackathon:' + action, { value });
+  res.set('Cache-Control', 'no-store');
+  res.json(await hackathon.summary());
+});
+
+module.exports = { overview, listStaff, saveStaff, deleteStaff, teamList, exportCsv, hackathonView, hackathonAct };

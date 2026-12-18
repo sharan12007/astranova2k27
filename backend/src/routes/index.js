@@ -50,5 +50,7 @@ router.post('/admin/staff', admin.saveStaff);
 router.delete('/admin/staff/:email', admin.deleteStaff);
 router.get('/admin/teams', admin.teamList);
 router.get('/admin/export.csv', admin.exportCsv);
+router.get('/admin/hackathon', admin.hackathonView);
+router.post('/admin/hackathon', admin.hackathonAct);
 
 module.exports = router;

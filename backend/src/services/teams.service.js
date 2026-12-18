@@ -236,11 +236,49 @@ async function savePlan(teamId, user, eventId, entries) {
     if (!(await teamEventIds(teamId, c)).has(eventId)) throw new HttpError(403, 'this event is not in your team’s passes');
     const played = await c.query(
       `select 1 from entries e join entry_rounds er on er.entry_id = e.id
-        where e.team_id = $1 and e.event_id = $2 and er.checked_in_at is not null limit 1`, [teamId, eventId]);
+        where e.team_id = $1 and e.event_id = $2 and (er.checked_in_at is not null or er.result is not null) limit 1`, [teamId, eventId]);
     if (played.rows.length) throw new HttpError(409, 'this event has already started for your team; the line-up is locked');
 
     await writeEntries(c, teamId, ev, entries);
   });
+}
+
+// The default line-up: the whole team cut to the size limit (solo events: one entry each).
+function defaultGroups(ev, people) {
+  if (ev.max_size === 1) return people.slice(0, ev.max_entries).map(p => [p]);
+  if (people.length >= ev.min_size) return [people.slice(0, ev.max_size)];
+  return [];
+}
+
+async function insertGroups(c, teamId, eventId, groups) {
+  for (let i = 0; i < groups.length; i++) {
+    const id = ids.newEntryId();
+    await c.query('insert into entries (id, team_id, event_id, label) values ($1, $2, $3, $4)', [id, teamId, eventId, LABELS[i]]);
+    for (const email of groups[i]) {
+      await c.query('insert into entry_members (entry_id, team_id, event_id, email) values ($1, $2, $3, $4)', [id, teamId, eventId, email]);
+    }
+  }
+}
+
+// Online rounds (e.g. Hackathon Round 1, before the planner lock): every team that has
+// this event in a paid pass but no line-up yet gets the default line-up, so it can be judged.
+async function ensureDefaultEntries(eventId) {
+  const { rows } = await db.query(
+    `select distinct o.team_id from orders o join pass_events pe on pe.pass_id = o.pass_id
+      where pe.event_id = $1 and o.status = 'paid' and o.team_id is not null
+        and not exists (select 1 from entries e where e.team_id = o.team_id and e.event_id = $1)`, [eventId]);
+  for (const r of rows) {
+    await db.tx(async c => {
+      await c.query('select id from teams where id = $1 for update', [r.team_id]);
+      const has = await c.query('select 1 from entries where team_id = $1 and event_id = $2 limit 1', [r.team_id, eventId]);
+      if (has.rows.length) return;
+      const ev = await eventConfig(eventId, c);
+      const people = (await c.query(
+        `select email from team_people where team_id = $1 and status = 'accepted'
+          order by (role = 'captain') desc, invited_at`, [r.team_id])).rows.map(x => x.email);
+      await insertGroups(c, r.team_id, eventId, defaultGroups(ev, people));
+    });
+  }
 }
 
 // Fills events the team left empty with a default entry, once, after the lock.
@@ -259,22 +297,14 @@ async function applyDefaultsIfLocked(teamId) {
       const has = await c.query('select 1 from entries where team_id = $1 and event_id = $2 limit 1', [teamId, eventId]);
       if (has.rows.length) continue;
       const ev = await eventConfig(eventId, c);
-      let groups = [];
-      if (ev.max_size === 1) groups = people.slice(0, ev.max_entries).map(p => [p]);
-      else if (people.length >= ev.min_size) groups = [people.slice(0, ev.max_size)];
+      const groups = defaultGroups(ev, people);
       if (!groups.length) continue;
       if (ev.capacity) {
         await c.query('select id from events where id = $1 for update', [eventId]);
         const n = (await c.query('select count(distinct team_id)::int as n from entries where event_id = $1', [eventId])).rows[0].n;
         if (n >= ev.capacity) continue;
       }
-      for (let i = 0; i < groups.length; i++) {
-        const id = ids.newEntryId();
-        await c.query('insert into entries (id, team_id, event_id, label) values ($1, $2, $3, $4)', [id, teamId, eventId, LABELS[i]]);
-        for (const email of groups[i]) {
-          await c.query('insert into entry_members (entry_id, team_id, event_id, email) values ($1, $2, $3, $4)', [id, teamId, eventId, email]);
-        }
-      }
+      await insertGroups(c, teamId, eventId, groups);
     }
     await c.query('update teams set defaults_applied = true where id = $1', [teamId]);
   });
@@ -386,5 +416,5 @@ async function teamView(teamId, viewer) {
 module.exports = {
   TEAM_MAX, lockAt, isLocked, membership, requireMember, myTeams, ownTeamId, listInvites,
   teamPassIds, teamEventIds, invite, accept, decline, removePerson, rename, savePlan,
-  applyDefaultsIfLocked, teamView, eventConfig, writeEntries
+  applyDefaultsIfLocked, teamView, eventConfig, writeEntries, ensureDefaultEntries
 };
