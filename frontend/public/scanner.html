@@ -199,8 +199,11 @@ main{max-width:640px}
   $('found').onclick = e => { const b = e.target.closest('[data-team]'); if (b) lookup({ team_id: b.dataset.team }); };
 
   /* ---------- lookup + render ---------- */
-  async function lookup(who) {
+  // done: what this desk just did (so its own check-in shows green, not "already played")
+  let done = null;
+  async function lookup(who, justDone) {
     current = who;
+    done = justDone || null;
     $('result').innerHTML = '<p class="loading">CHECKING…</p>';
     $('resultBox').hidden = false; $('scanBox').hidden = true;
     const r = await Api.call('/api/scan/lookup', { method: 'POST', body: { ...who, ...modeValue() } });
@@ -215,9 +218,10 @@ main{max-width:640px}
   function render(d) {
     if (d.mode === 'gate') {
       const left = d.people.filter(p => !p.entered_at);
-      buzz(left.length > 0);
-      $('result').innerHTML = header(d) + `
-        <div class="big-status ${left.length ? 'ok' : 'warn'}">${left.length ? '✓ VALID TEAM · CHECK ID CARDS' : 'EVERYONE ALREADY ENTERED TODAY'}</div>
+      const letIn = done && done.gate ? done.gate.length : 0;
+      if (!letIn) buzz(left.length > 0);
+      $('result').innerHTML = header(d) + (letIn ? `<div class="big-status ok">✓ LET IN NOW: ${letIn} ${letIn === 1 ? 'PERSON' : 'PEOPLE'}</div>` : '') + `
+        <div class="big-status ${left.length ? 'ok' : letIn ? 'ok' : 'warn'}">${left.length ? (letIn ? 'STILL TO COME: ' + left.length : '✓ VALID TEAM · CHECK ID CARDS') : (letIn ? '✓ WHOLE TEAM IS IN' : 'EVERYONE ALREADY ENTERED TODAY')}</div>
         <div class="who">${d.people.map(p => p.entered_at
           ? `<label class="done"><input type="checkbox" disabled checked> ${esc(p.name || p.email)} · ${esc(p.college || '')}<small>ENTERED ${esc(time(p.entered_at))}${p.entered_with ? ' WITH ' + esc(p.entered_with) : ''}</small></label>`
           : `<label><input type="checkbox" value="${esc(p.email)}" checked> ${esc(p.name || p.email)} · ${esc(p.college || '')}<small>${p.role === 'captain' ? 'CAPTAIN' : ''}</small></label>`).join('')}</div>
@@ -231,7 +235,7 @@ main{max-width:640px}
         const r = await Api.call('/api/scan/gate', { method: 'POST', body: { ...current, day: d.day, emails } });
         if (!r.ok) { b.disabled = false; return msg($('resMsg'), upper(r.data.error), 'err'); }
         buzz(true);
-        await lookup(current);
+        await lookup(current, { gate: emails });
       };
       return;
     }
@@ -262,14 +266,18 @@ main{max-width:640px}
         const r = await Api.call('/api/scan/create-entry', { method: 'POST', body: { ...current, event_id: m.event_id, round_no: m.round_no, emails } });
         if (!r.ok) { buzz(false); $('btnCreate').disabled = false; return msg($('resMsg'), upper(r.data.error), 'err'); }
         buzz(true);
-        await lookup(current);
+        await lookup(current, { entries: (r.data && r.data.entries) || [] });
       };
       return;
     }
-    buzz(d.entries.some(e => e.eligible));
+    const now = id => !!(done && done.entries && done.entries.includes(id));
+    d.entries.forEach(e => { if (e.code === 'played' && now(e.id)) { e.just = true; } });
+    const justIn = d.entries.filter(e => e.just).length;
+    if (!justIn) buzz(d.entries.some(e => e.eligible));
+    if (justIn) html += `<div class="big-status ok">✓ CHECKED IN NOW${d.entries.length > 1 ? ' · ' + justIn + ' ENTR' + (justIn === 1 ? 'Y' : 'IES') : ''}</div>`;
     html += d.entries.map(e => `
-      <div class="entry ${e.eligible ? 'ok' : 'bad'}">
-        <h4>${d.entries.length > 1 ? 'ENTRY ' + esc(e.label) + ' · ' : ''}${e.eligible ? '✓ CAN PLAY' : '✗ ' + esc(upper(e.reason)) + (e.at ? ' AT ' + esc(time(e.at)) : '')}</h4>
+      <div class="entry ${e.eligible || e.just ? 'ok' : 'bad'}">
+        <h4>${d.entries.length > 1 ? 'ENTRY ' + esc(e.label) + ' · ' : ''}${e.just ? '✓ CHECKED IN NOW AT ' + esc(time(e.at)) : e.eligible ? '✓ CAN PLAY' : '✗ ' + esc(upper(e.reason)) + (e.at ? ' AT ' + esc(time(e.at)) : '')}</h4>
         <div class="names">${e.members.map(m => esc(m.name) + (m.at_gate === false ? ' <span class="tag wait">NOT AT GATE</span>' : '')).join(' · ')}</div>
         ${e.warning ? `<p class="warnbar" style="margin:0">⚠ ${esc(e.warning)}</p>` : ''}
         ${e.eligible ? `<button class="pbtn mint" type="button" data-checkin="${esc(e.id)}">✓ CHECK IN</button>` : ''}
@@ -286,7 +294,7 @@ main{max-width:640px}
         : (confirm('Undo this check-in?') ? await Api.call('/api/scan/undo-event', { method: 'POST', body: { entry_id: u.dataset.undo, round_no: m.round_no } }) : { ok: true });
       if (!r.ok) { buzz(false); (c || u).disabled = false; return msg($('resMsg'), upper(r.data.error) + (r.data.at ? ' AT ' + time(r.data.at) : ''), 'err'); }
       buzz(true);
-      await lookup(current);
+      await lookup(current, c ? { entries: [c.dataset.checkin] } : null);
     };
   }
 
